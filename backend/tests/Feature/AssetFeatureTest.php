@@ -36,14 +36,16 @@ class AssetFeatureTest extends TestCase
 
     private function createDummyAsset($status = 'available')
     {
-        return Asset::create([
+        $asset = Asset::create([
             'name' => 'Test Asset ' . uniqid(),
             'uia_number' => 'UIA-TEST-' . uniqid(),
             'category_id' => Category::first()->id,
             'unit_of_measure_id' => UnitOfMeasure::first()->id,
             'location_id' => Location::first()->id,
-            'status' => $status
         ]);
+        $asset->status = $status;
+        $asset->save();
+        return $asset;
     }
 
     public function test_admin_can_create_asset(): void

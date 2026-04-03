@@ -9,5 +9,5 @@ class Building extends Model
 {
     use HasUuids;
 
-    protected $guarded = [];
+    protected $fillable = ['department_id', 'name'];
 }

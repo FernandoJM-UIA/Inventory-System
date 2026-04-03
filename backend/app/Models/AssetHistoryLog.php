@@ -11,8 +11,14 @@ class AssetHistoryLog extends Model
 
     const UPDATED_AT = null;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'asset_id',
+        'performed_by',
+        'target_user',
+        'action',
+        'notes'
+    ];
 
     public function asset() { return $this->belongsTo(Asset::class); }
-    public function user() { return $this->belongsTo(User::class); }
+    public function user() { return $this->belongsTo(User::class, 'performed_by'); }
 }

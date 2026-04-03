@@ -10,5 +10,5 @@ class UnitOfMeasure extends Model
     use HasUuids;
 
     protected $table = 'units_of_measure';
-    protected $guarded = [];
+    protected $fillable = ['name', 'abbreviation'];
 }

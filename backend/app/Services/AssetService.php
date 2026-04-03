@@ -55,7 +55,7 @@ class AssetService
     /**
      * Assign Asset to User
      */
-    public function assignAsset(Asset $asset, User $assignee, User $assigner, ?string $notes = null): AssetAssignment
+    public function assignAsset(Asset $asset, User $assignee, User $assigner, ?string $notes = null, ?string $returnDeadline = null): AssetAssignment
     {
         if ($asset->status === 'assigned') {
             throw new \InvalidArgumentException("Asset is already assigned.");
@@ -65,12 +65,13 @@ class AssetService
             throw new \InvalidArgumentException("Asset is not available for assignment. Currently: {$asset->status}");
         }
 
-        return DB::transaction(function () use ($asset, $assignee, $assigner, $notes) {
+        return DB::transaction(function () use ($asset, $assignee, $assigner, $notes, $returnDeadline) {
             $assignment = AssetAssignment::create([
                 'asset_id' => $asset->id,
                 'user_id' => $assignee->id,
                 'assigned_by' => $assigner->id,
-                'notes' => $notes
+                'notes' => $notes,
+                'return_deadline' => $returnDeadline
             ]);
 
             // Database trigger 'sync_asset_status_on_assignment' automatically makes the asset 'assigned'.

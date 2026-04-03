@@ -9,5 +9,5 @@ class Level extends Model
 {
     use HasUuids;
 
-    protected $guarded = [];
+    protected $fillable = ['building_id', 'name'];
 }

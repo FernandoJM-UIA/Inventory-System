@@ -15,7 +15,8 @@ class AssignAssetRequest extends FormRequest
     {
         return [
             'user_id' => 'required|uuid|exists:users,id',
-            'notes' => 'nullable|string'
+            'note' => 'nullable|string',
+            'return_deadline' => 'nullable|date'
         ];
     }
 }

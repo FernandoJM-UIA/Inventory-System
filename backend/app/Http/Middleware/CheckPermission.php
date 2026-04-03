@@ -17,7 +17,19 @@ class CheckPermission
     {
         $user = $request->user();
 
-        if (!$user || !$user->hasPermission($permission)) {
+        $permissions = explode('|', $permission);
+        $hasAccess = false;
+
+        if ($user) {
+            foreach ($permissions as $perm) {
+                if ($user->hasPermission($perm)) {
+                    $hasAccess = true;
+                    break;
+                }
+            }
+        }
+
+        if (!$hasAccess) {
             return response()->json([
                 'success' => false,
                 'message' => 'Forbidden'

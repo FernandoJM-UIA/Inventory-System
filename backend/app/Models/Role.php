@@ -9,7 +9,7 @@ class Role extends Model
 {
     use HasUuids;
 
-    protected $guarded = [];
+    protected $fillable = ['name'];
 
     public function permissions()
     {

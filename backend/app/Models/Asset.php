@@ -10,7 +10,16 @@ class Asset extends Model
 {
     use HasUuids, SoftDeletes;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'name',
+        'serial_number',
+        'uia_number',
+        'image_url',
+        'category_id',
+        'unit_of_measure_id',
+        'location_id',
+        'note'
+    ];
 
     public function category() { return $this->belongsTo(Category::class); }
     public function location() { return $this->belongsTo(Location::class); }

@@ -8,19 +8,33 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable, HasUuids;
+    use HasApiTokens, HasFactory, Notifiable, HasUuids, SoftDeletes;
 
     /**
      * The attributes that are not mass assignable.
      *
      * @var array<string>
      */
-    protected $guarded = [];
+    protected $fillable = [
+        'first_name',
+        'last_name',
+        'email',
+        'employee_number',
+        'profile_image_url',
+        'password',
+        'must_change_password',
+        'department_id',
+        'building_id',
+        'level_id',
+        'manager_id',
+        'is_active'
+    ];
 
     /**
      * The attributes that should be hidden for serialization.
@@ -49,6 +63,11 @@ class User extends Authenticatable
     {
         return $this->belongsToMany(Role::class, 'user_roles');
     }
+
+    public function department() { return $this->belongsTo(Department::class); }
+    public function building() { return $this->belongsTo(Building::class); }
+    public function level() { return $this->belongsTo(Level::class); }
+    public function manager() { return $this->belongsTo(User::class, 'manager_id'); }
 
     public function directPermissions()
     {

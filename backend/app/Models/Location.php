@@ -9,5 +9,5 @@ class Location extends Model
 {
     use HasUuids;
 
-    protected $guarded = [];
+    protected $fillable = ['level_id', 'name'];
 }

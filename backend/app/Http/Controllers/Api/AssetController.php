@@ -27,13 +27,34 @@ class AssetController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        // Simple pagination with eager loading
-        $assets = Asset::with(['category', 'location', 'unitOfMeasure'])->paginate(15);
+        $query = Asset::with(['category', 'location', 'unitOfMeasure']);
+
+        // Check if user has ONLY 'asset.view.own'
+        if ($request->user()->hasPermission('asset.view.own') && !$request->user()->hasPermission('asset.view')) {
+            $query->whereHas('assignments', function ($q) use ($request) {
+                $q->where('user_id', $request->user()->id)
+                  ->whereNull('returned_at');
+            });
+        }
+
+        $assets = $query->paginate(15);
         return $this->success(AssetResource::collection($assets)->response()->getData(true));
     }
 
-    public function show(Asset $asset): JsonResponse
+    public function show(Request $request, Asset $asset): JsonResponse
     {
+        // Enforce own-view limits
+        if ($request->user()->hasPermission('asset.view.own') && !$request->user()->hasPermission('asset.view')) {
+            $isAssigned = $asset->assignments()
+                ->where('user_id', $request->user()->id)
+                ->whereNull('returned_at')
+                ->exists();
+                
+            if (!$isAssigned) {
+                return $this->error('You do not have access to this asset.', 403);
+            }
+        }
+
         $asset->load(['category', 'location', 'unitOfMeasure', 'assignments.user', 'historyLogs']);
         return $this->success(new AssetResource($asset));
     }
@@ -69,7 +90,8 @@ class AssetController extends Controller
                 $asset,
                 $assignee,
                 $request->user(),
-                $request->notes
+                $request->note,
+                $request->return_deadline
             );
 
             return $this->success($assignment, 'Asset assigned successfully');

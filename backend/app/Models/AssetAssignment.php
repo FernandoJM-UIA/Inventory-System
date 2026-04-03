@@ -9,7 +9,15 @@ class AssetAssignment extends Model
 {
     use HasUuids;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'asset_id',
+        'user_id',
+        'assigned_by',
+        'assigned_at',
+        'returned_at',
+        'return_deadline',
+        'notes'
+    ];
 
     protected $casts = [
         'assigned_at' => 'datetime',
