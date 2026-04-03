@@ -3,12 +3,21 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreAssetRequest;
+use App\Models\Asset;
+use App\Models\User;
+use App\Http\Requests\Asset\StoreAssetRequest;
+use App\Http\Requests\Asset\UpdateAssetRequest;
+use App\Http\Requests\Asset\AssignAssetRequest;
+use App\Http\Resources\AssetResource;
 use App\Services\AssetService;
+use App\Traits\ApiResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 
 class AssetController extends Controller
 {
+    use ApiResponse;
+
     protected $assetService;
 
     public function __construct(AssetService $assetService)
@@ -16,13 +25,79 @@ class AssetController extends Controller
         $this->assetService = $assetService;
     }
 
-    /**
-     * Store a newly created asset in storage.
-     */
+    public function index(Request $request): JsonResponse
+    {
+        // Simple pagination with eager loading
+        $assets = Asset::with(['category', 'location', 'unitOfMeasure'])->paginate(15);
+        return $this->success(AssetResource::collection($assets)->response()->getData(true));
+    }
+
+    public function show(Asset $asset): JsonResponse
+    {
+        $asset->load(['category', 'location', 'unitOfMeasure', 'assignments.user', 'historyLogs']);
+        return $this->success(new AssetResource($asset));
+    }
+
     public function store(StoreAssetRequest $request): JsonResponse
     {
-        $asset = $this->assetService->create($request->validated());
+        $asset = $this->assetService->createAsset(
+            $request->validated(), 
+            $request->user()
+        );
 
-        return response()->json($asset, 201);
+        $asset->load(['category', 'location', 'unitOfMeasure']);
+        return $this->success(new AssetResource($asset), 'Asset registered successfully', 201);
+    }
+
+    public function update(UpdateAssetRequest $request, Asset $asset): JsonResponse
+    {
+        $asset = $this->assetService->updateAsset(
+            $asset, 
+            $request->validated(), 
+            $request->user()
+        );
+
+        $asset->load(['category', 'location', 'unitOfMeasure']);
+        return $this->success(new AssetResource($asset), 'Asset updated successfully');
+    }
+
+    public function assign(AssignAssetRequest $request, Asset $asset): JsonResponse
+    {
+        try {
+            $assignee = User::findOrFail($request->user_id);
+            $assignment = $this->assetService->assignAsset(
+                $asset,
+                $assignee,
+                $request->user(),
+                $request->notes
+            );
+
+            return $this->success($assignment, 'Asset assigned successfully');
+        } catch (\InvalidArgumentException $e) {
+            return $this->error($e->getMessage(), 422);
+        } catch (\Exception $e) {
+            return $this->error($e->getMessage(), 400);
+        }
+    }
+
+    public function return(Request $request, Asset $asset): JsonResponse
+    {
+        $request->validate([
+            'notes' => 'nullable|string'
+        ]);
+
+        try {
+            $this->assetService->returnAsset(
+                $asset,
+                $request->user(),
+                $request->notes
+            );
+
+            return $this->success(null, 'Asset returned successfully');
+        } catch (\InvalidArgumentException $e) {
+            return $this->error($e->getMessage(), 422);
+        } catch (\Exception $e) {
+            return $this->error($e->getMessage(), 400);
+        }
     }
 }
