@@ -15,11 +15,19 @@ class RolePermissionSeeder extends Seeder
             $mappings = [
                 'admin' => ['*'],
                 'supervisor' => [
-                    'asset.assign', 'asset.return', 'asset.view',
-                    'user.view.team', 'report.view.team'
+                    'asset.assign', 'asset.return', 'asset.view', 'asset.history.view', 
+                    'category.view', 'unit.view', 'location.view', 'level.view', 
+                    'building.view', 'department.view', 'user.view.team', 
+                    'user.update.team', 'user.permission.override.team', 'report.view.team'
                 ],
-                'employee' => ['asset.view.own'],
-                'auditor' => ['asset.view', 'history.view', 'report.view']
+                'employee' => [
+                    'asset.view.own', 'asset.history.view.own', 'report.view.own', 'asset.request.return'
+                ],
+                'auditor' => [
+                    'asset.view', 'asset.history.view', 'user.view', 'department.view', 
+                    'building.view', 'level.view', 'location.view', 'category.view', 
+                    'unit.view', 'report.view'
+                ]
             ];
             
             $allPermissions = Permission::all();
@@ -27,6 +35,9 @@ class RolePermissionSeeder extends Seeder
             foreach ($mappings as $roleName => $perms) {
                 $role = Role::where('name', $roleName)->first();
                 if (!$role) continue;
+                
+                // Clear existing permissions to recreate perfectly matching matrix
+                DB::table('role_permissions')->where('role_id', $role->id)->delete();
                 
                 $permIds = [];
                 if ($perms === ['*']) {
@@ -36,7 +47,7 @@ class RolePermissionSeeder extends Seeder
                 }
                 
                 foreach ($permIds as $pid) {
-                    DB::table('role_permissions')->updateOrInsert([
+                    DB::table('role_permissions')->insert([
                         'role_id' => $role->id,
                         'permission_id' => $pid
                     ]);

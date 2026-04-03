@@ -8,11 +8,12 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable, HasUuids;
+    use HasApiTokens, HasFactory, Notifiable, HasUuids;
 
     /**
      * The attributes that are not mass assignable.
@@ -42,5 +43,44 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function roles()
+    {
+        return $this->belongsToMany(Role::class, 'user_roles');
+    }
+
+    public function directPermissions()
+    {
+        return $this->belongsToMany(Permission::class, 'user_permissions')
+            ->withPivot('effect', 'valid_from', 'valid_until', 'granted_by')
+            ->withTimestamps();
+    }
+
+    public function hasPermission($code)
+    {
+        // 1. Check direct overrides (user_permissions)
+        $override = $this->directPermissions()
+            ->where('code', $code)
+            ->where(function ($query) {
+                $query->whereNull('user_permissions.valid_from')
+                      ->orWhere('user_permissions.valid_from', '<=', now());
+            })
+            ->where(function ($query) {
+                $query->whereNull('user_permissions.valid_until')
+                      ->orWhere('user_permissions.valid_until', '>=', now());
+            })
+            ->first();
+
+        if ($override) {
+            return $override->pivot->effect === 'allow';
+        }
+
+        // 2. Check Role mappings
+        return $this->roles()
+            ->whereHas('permissions', function ($q) use ($code) {
+                $q->where('code', $code);
+            })
+            ->exists();
     }
 }
