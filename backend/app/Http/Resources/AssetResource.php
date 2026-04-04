@@ -31,8 +31,30 @@ class AssetResource extends JsonResource
             'unit_of_measure' => $this->whenLoaded('unitOfMeasure', function () {
                 return ['id' => $this->unitOfMeasure->id, 'name' => $this->unitOfMeasure->name];
             }),
-            // Use this.created_at directly, assuming $this represents the model 
-            // inside resource methods
+            'assignments' => $this->whenLoaded('assignments', function () {
+                return $this->assignments->map(fn ($a) => [
+                    'id'              => $a->id,
+                    'notes'           => $a->notes,
+                    'return_deadline' => $a->return_deadline,
+                    'assigned_at'     => $a->created_at?->toIso8601String(),
+                    'returned_at'     => $a->returned_at,
+                    'user'            => $a->relationLoaded('user') && $a->user ? [
+                        'id'    => $a->user->id,
+                        'email' => $a->user->email,
+                        'name'  => "{$a->user->first_name} {$a->user->last_name}",
+                    ] : null,
+                ]);
+            }),
+            'history_logs' => $this->whenLoaded('historyLogs', function () {
+                return $this->historyLogs->map(fn ($log) => [
+                    'action'       => $log->action,
+                    'notes'        => $log->notes,
+                    'performed_by' => $log->relationLoaded('user') && $log->user
+                        ? ['id' => $log->user->id, 'email' => $log->user->email]
+                        : null,
+                    'timestamp'    => $log->created_at?->toIso8601String(),
+                ]);
+            }),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

@@ -59,6 +59,7 @@ class PermissionSeeder extends Seeder
                 'report.view' => 'View all reports',
                 'report.export' => 'Export reports',
                 // Supervisor specific
+                'asset.view.team' => 'View assets assigned to team members',
                 'user.view.team' => 'View their team users',
                 'user.update.team' => 'Update info for team users',
                 'user.permission.override.team' => 'Temporarily grant permissions to team members',
