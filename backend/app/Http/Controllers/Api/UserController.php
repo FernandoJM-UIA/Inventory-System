@@ -63,8 +63,24 @@ class UserController extends Controller
 
     public function store(StoreUserRequest $request): JsonResponse
     {
-        return DB::transaction(function () use ($request) {
-            $data = $request->validated();
+        $actor = $request->user();
+        $data  = $request->validated();
+
+        // ── Supervisor creation scope ────────────────────────────────────────
+        if ($actor->hasPermission('user.create') && !$actor->hasPermission('user.update')) {
+            // Actor is a Supervisor (has user.create but not global user.update)
+
+            // 1. Block privileged role creation (check BEFORE anything else)
+            $requestedRole = strtolower($data['role'] ?? '');
+            if (in_array($requestedRole, ['admin', 'supervisor'])) {
+                return $this->error('Supervisors cannot create admin or supervisor accounts.', 403);
+            }
+
+            // 2. Force manager_id to the Supervisor regardless of payload
+            $data['manager_id'] = $actor->id;
+        }
+
+        return DB::transaction(function () use ($data) {
             $data['password'] = Hash::make($data['password']);
 
             $user = User::create($data);

@@ -24,7 +24,8 @@ class StoreUserRequest extends FormRequest
             'building_id' => 'nullable|uuid|exists:buildings,id',
             'level_id' => 'nullable|uuid|exists:levels,id',
             'manager_id' => 'nullable|uuid|exists:users,id',
-            'is_active' => 'boolean'
+            'is_active'  => 'boolean',
+            'role'       => 'nullable|string',   // Used for Supervisor role restriction check only
         ];
     }
 }

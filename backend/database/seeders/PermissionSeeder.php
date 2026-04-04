@@ -69,6 +69,10 @@ class PermissionSeeder extends Seeder
                 'asset.history.view.own' => 'View their own asset history',
                 'report.view.own' => 'Access personal usage reports',
                 'asset.request.return' => 'Request return of asset',
+                // Direct permission management
+                'user.permission.grant' => 'Grant direct permissions to a user',
+                'user.permission.revoke' => 'Revoke direct permissions from a user',
+                'user.view.permissions' => 'View effective permissions for a user',
             ];
             
             foreach ($permissions as $code => $description) {
