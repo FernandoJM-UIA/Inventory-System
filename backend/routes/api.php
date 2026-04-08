@@ -24,6 +24,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Asset Actions
     Route::post('/assets/{asset}/assign', [AssetController::class, 'assign'])->middleware('permission:asset.assign');
     Route::post('/assets/{asset}/return', [AssetController::class, 'return'])->middleware('permission:asset.return');
+    Route::put('/assets/{asset}/status',  [AssetController::class, 'changeStatus'])->middleware('permission:asset.change_status');
     // User Endpoints
     Route::get('/users', [App\Http\Controllers\Api\UserController::class, 'index'])->middleware('permission:user.view|user.view.team');
     Route::get('/users/{user}', [App\Http\Controllers\Api\UserController::class, 'show'])->middleware('permission:user.view|user.view.team');

@@ -19,6 +19,7 @@ class PermissionSeeder extends Seeder
                 'asset.return' => 'Return any asset',
                 'asset.view' => 'View all assets',
                 'asset.history.view' => 'View asset history logs',
+                'asset.change_status' => 'Change asset lifecycle status (available/assigned/maintenance/lost/writtenOff)',
                 'category.create' => 'Create categories',
                 'category.update' => 'Update categories',
                 'category.delete' => 'Delete categories',

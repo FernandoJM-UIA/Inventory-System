@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Asset;
+use App\Models\AssetHistoryLog;
 use App\Models\Permission;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -56,29 +58,56 @@ class UserPermissionService
     }
 
     /**
-     * Grant a direct permission to a user.
-     * Idempotent — if already granted, updates the record.
+     * Grant a single direct permission (idempotent — updateOrInsert).
      */
-    public function grant(User $user, string $permissionCode, User $grantedBy, ?string $validFrom = null, ?string $validUntil = null, string $effect = 'allow'): void
-    {
+    public function grant(
+        User    $user,
+        string  $permissionCode,
+        User    $grantedBy,
+        ?string $validFrom  = null,
+        ?string $validUntil = null,
+        string  $effect     = 'allow'
+    ): void {
         $permission = Permission::where('code', $permissionCode)->firstOrFail();
 
         DB::table('user_permissions')
             ->updateOrInsert(
                 ['user_id' => $user->id, 'permission_id' => $permission->id],
                 [
-                    'effect'       => $effect,
-                    'valid_from'   => $validFrom,
-                    'valid_until'  => $validUntil,
-                    'granted_by'   => $grantedBy->id,
-                    'updated_at'   => now(),
-                    'created_at'   => now(),
+                    'effect'      => $effect,
+                    'valid_from'  => $validFrom,
+                    'valid_until' => $validUntil,
+                    'granted_by'  => $grantedBy->id,
+                    'updated_at'  => now(),
+                    'created_at'  => now(),
                 ]
             );
     }
 
     /**
-     * Revoke a direct permission from a user.
+     * Batch-grant permissions.  Each element of $permissions is:
+     *   ['code' => string, 'effect' => 'allow'|'deny', 'valid_from' => ?string, 'valid_until' => ?string]
+     *
+     * Wraps the entire batch in a single transaction for atomicity.
+     */
+    public function grantBatch(User $user, array $permissions, User $grantedBy): void
+    {
+        DB::transaction(function () use ($user, $permissions, $grantedBy) {
+            foreach ($permissions as $perm) {
+                $this->grant(
+                    $user,
+                    $perm['code'],
+                    $grantedBy,
+                    $perm['valid_from']  ?? null,
+                    $perm['valid_until'] ?? null,
+                    $perm['effect']      ?? 'allow'
+                );
+            }
+        });
+    }
+
+    /**
+     * Revoke a single direct permission from a user.
      */
     public function revoke(User $user, string $permissionCode): void
     {
@@ -88,5 +117,14 @@ class UserPermissionService
             ->where('user_id', $user->id)
             ->where('permission_id', $permission->id)
             ->delete();
+    }
+
+    /**
+     * Check whether a user's effective permissions include the given code.
+     * Uses the same temporal-validity logic as getPermissions().
+     */
+    public function userHasEffectivePermission(User $user, string $code): bool
+    {
+        return $user->hasPermission($code);
     }
 }

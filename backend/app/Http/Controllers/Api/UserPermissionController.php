@@ -18,9 +18,9 @@ class UserPermissionController extends Controller
     public function __construct(protected UserPermissionService $service) {}
 
     // ─── GET /api/users/{user}/permissions ──────────────────────────────────
+
     public function show(Request $request, User $user): JsonResponse
     {
-        // Requires user.view.permissions
         return $this->success(
             $this->service->getPermissions($user),
             'User permissions retrieved'
@@ -28,24 +28,24 @@ class UserPermissionController extends Controller
     }
 
     // ─── POST /api/users/{user}/permissions ─────────────────────────────────
+    // Accepts either a batch array or the legacy single-permission shape.
+
     public function grant(GrantPermissionRequest $request, User $user): JsonResponse
     {
-        $this->service->grant(
-            $user,
-            $request->permission_code,
-            $request->user(),
-            $request->valid_from,
-            $request->valid_until,
-            $request->effect ?? 'allow'
-        );
+        $permissions = $request->normalizedPermissions();
+
+        $this->service->grantBatch($user, $permissions, $request->user());
 
         return $this->success(
             $this->service->getPermissions($user),
-            'Permission granted successfully'
+            count($permissions) > 1
+                ? 'Permissions granted successfully'
+                : 'Permission granted successfully'
         );
     }
 
     // ─── DELETE /api/users/{user}/permissions ────────────────────────────────
+
     public function revoke(RevokePermissionRequest $request, User $user): JsonResponse
     {
         $this->service->revoke($user, $request->permission_code);

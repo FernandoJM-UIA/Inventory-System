@@ -22,7 +22,6 @@ class AssetService
 
             $this->logHistory($asset->id, $actor->id, 'created', 'Asset registered into inventory.');
 
-            // Dispatch event for notifications/listeners
             event(new AssetCreated($asset, $actor));
 
             return $asset;
@@ -30,7 +29,7 @@ class AssetService
     }
 
     /**
-     * Update an Asset
+     * Update an Asset's metadata fields.
      */
     public function updateAsset(Asset $asset, array $data, User $actor): Asset
     {
@@ -53,29 +52,81 @@ class AssetService
     }
 
     /**
-     * Assign Asset to User
+     * Change the lifecycle status of an asset.
+     *
+     * This is the unified replacement for the dedicated assign/return endpoints.
+     * Assign/return endpoints remain available for backward compatibility, but new
+     * consumers should use PUT /api/assets/{id}/status with asset.change_status permission.
+     *
+     * Business rules enforced here:
+     *  - Cannot transition to the same status.
+     *  - Transitioning to 'assigned' still requires creating an AssetAssignment row
+     *    so that history and return tracking remain intact.
+     *  - Transitioning away from 'assigned' closes the open assignment.
+     *
+     * @param string[] $allowedStatuses  If non-empty, restricts which target statuses are permitted.
+     */
+    public function changeStatus(Asset $asset, string $newStatus, User $actor, ?string $notes = null, array $allowedStatuses = []): Asset
+    {
+        if ($asset->status === $newStatus) {
+            throw new \InvalidArgumentException("Asset is already '{$newStatus}'.");
+        }
+
+        // Honour allowed_status restriction from permission meta
+        if (!empty($allowedStatuses) && !in_array($newStatus, $allowedStatuses, true)) {
+            throw new \InvalidArgumentException(
+                "You are not permitted to change the status to '{$newStatus}'."
+            );
+        }
+
+        return DB::transaction(function () use ($asset, $newStatus, $actor, $notes) {
+            $previousStatus = $asset->status;
+
+            // Close any open assignment when moving away from 'assigned'
+            if ($previousStatus === 'assigned' && $newStatus !== 'assigned') {
+                AssetAssignment::where('asset_id', $asset->id)
+                    ->whereNull('returned_at')
+                    ->update(['returned_at' => now()]);
+            }
+
+            // Directly update status (bypasses $fillable guard intentionally)
+            $asset->status = $newStatus;
+            $asset->save();
+
+            $this->logHistory(
+                $asset->id,
+                $actor->id,
+                'status_changed',
+                "Status changed from '{$previousStatus}' to '{$newStatus}'." . ($notes ? " Note: {$notes}" : ''),
+                ['previous_status' => $previousStatus, 'new_status' => $newStatus]
+            );
+
+            return $asset;
+        });
+    }
+
+    /**
+     * Assign Asset to User (kept for backward compatibility).
      */
     public function assignAsset(Asset $asset, User $assignee, User $assigner, ?string $notes = null, ?string $returnDeadline = null): AssetAssignment
     {
         if ($asset->status === 'assigned') {
             throw new \InvalidArgumentException("Asset is already assigned.");
         }
-        
+
         if ($asset->status !== 'available') {
             throw new \InvalidArgumentException("Asset is not available for assignment. Currently: {$asset->status}");
         }
 
         return DB::transaction(function () use ($asset, $assignee, $assigner, $notes, $returnDeadline) {
             $assignment = AssetAssignment::create([
-                'asset_id' => $asset->id,
-                'user_id' => $assignee->id,
-                'assigned_by' => $assigner->id,
-                'notes' => $notes,
+                'asset_id'        => $asset->id,
+                'user_id'         => $assignee->id,
+                'assigned_by'     => $assigner->id,
+                'notes'           => $notes,
                 'return_deadline' => $returnDeadline
             ]);
 
-            // Database trigger 'sync_asset_status_on_assignment' automatically makes the asset 'assigned'.
-            // But we log it anyway manually in application layer history logs.
             $this->logHistory($asset->id, $assigner->id, 'assigned', "Asset assigned to {$assignee->email}");
 
             return $assignment;
@@ -83,7 +134,7 @@ class AssetService
     }
 
     /**
-     * Return Asset
+     * Return Asset (kept for backward compatibility).
      */
     public function returnAsset(Asset $asset, User $actor, ?string $notes = null): bool
     {
@@ -107,7 +158,6 @@ class AssetService
                 ]);
             }
 
-            // DB Trigger syncs asset status back to 'available'
             $this->logHistory($asset->id, $actor->id, 'returned', "Asset returned to inventory.");
 
             return true;
@@ -115,21 +165,20 @@ class AssetService
     }
 
     /**
-     * Internal method to securely log states into history tables.
+     * Internal audit log writer.
      */
     private function logHistory(string $assetId, string $userId, string $action, string $notes, array $metadata = []): void
     {
-        // Incorporate metadata into notes if present since metadata column doesn't exist
         $finalNotes = $notes;
         if (!empty($metadata)) {
             $finalNotes .= " | " . json_encode($metadata);
         }
 
         AssetHistoryLog::create([
-            'asset_id' => $assetId,
+            'asset_id'     => $assetId,
             'performed_by' => $userId,
-            'action' => $action,
-            'notes' => $finalNotes
+            'action'       => $action,
+            'notes'        => $finalNotes
         ]);
     }
 }

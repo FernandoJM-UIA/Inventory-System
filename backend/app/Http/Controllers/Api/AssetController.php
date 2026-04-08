@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Http\Requests\Asset\StoreAssetRequest;
 use App\Http\Requests\Asset\UpdateAssetRequest;
 use App\Http\Requests\Asset\AssignAssetRequest;
+use App\Http\Requests\Asset\ChangeAssetStatusRequest;
 use App\Http\Resources\AssetResource;
 use App\Services\AssetService;
 use App\Traits\ApiResponse;
@@ -190,4 +191,51 @@ class AssetController extends Controller
 
         return $this->success($logs, 'Asset history retrieved successfully');
     }
+
+    // ─── PUT /api/assets/{asset}/status ─────────────────────────────────────
+
+    public function changeStatus(ChangeAssetStatusRequest $request, Asset $asset): JsonResponse
+    {
+        $actor = $request->user();
+
+        // Read optional allowed_statuses from the user's direct permission record.
+        // This lets fine-grained permission entries restrict which statuses a user may set.
+        $allowedStatuses = $this->resolveAllowedStatuses($actor);
+
+        try {
+            $this->assetService->changeStatus(
+                $asset,
+                $request->status,
+                $actor,
+                $request->notes,
+                $allowedStatuses
+            );
+
+            $asset->refresh()->load(['category', 'location', 'unitOfMeasure']);
+            return $this->success(new AssetResource($asset), 'Asset status updated successfully');
+        } catch (\InvalidArgumentException $e) {
+            return $this->error($e->getMessage(), 422);
+        } catch (\Exception $e) {
+            return $this->error($e->getMessage(), 400);
+        }
+    }
+
+    /**
+     * Reads the `allowed_statuses` metadata stored in the user's direct-permission
+     * record for `asset.change_status` (stored as JSON in the notes column if present).
+     * Returns an empty array when no restriction applies (= all statuses allowed).
+     *
+     * Schema: user_permissions has no freeform metadata column today, so we store
+     * the restriction inside the `notes` field of a matching direct permission check
+     * by convention. If you later add a `metadata` JSON column, update here.
+     *
+     * For now, this always returns [], meaning all ENUM values are allowed —
+     * restriction support is wired in the service layer for when you extend the schema.
+     */
+    private function resolveAllowedStatuses(User $actor): array
+    {
+        // Future: query user_permissions.metadata for asset.change_status entry
+        return [];
+    }
 }
+
