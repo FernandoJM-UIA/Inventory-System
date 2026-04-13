@@ -106,14 +106,33 @@ class AssetController extends Controller
     {
         $actor = $request->user();
 
-        // Read scope + allowed_statuses from the user's direct permission record
+        // ── Scope resolution (priority order) ────────────────────────────────
+        //
+        // 1. Explicit direct-permission row (user_permissions.scope) → highest priority.
+        //    This allows admin to override a specific user's scope at grant-time.
+        //
+        // 2. If no explicit row exists, infer from role-level asset-view capability:
+        //    - asset.view       → 'all'   (admin-class: global visibility)
+        //    - asset.view.team  → 'team'  (supervisor: team-scoped access)
+        //    - (neither)        → 'own'   (employee-class: personal only)
+        //
+        // This design ensures supervisors get 'team' scope automatically from their
+        // role without requiring a manual user_permissions row per supervisor.
         $meta            = $this->permissionService->getDirectPermissionMeta($actor, 'asset.change_status');
-        $scope           = $meta['scope'] ?? 'own';
         $allowedStatuses = $meta['allowed_statuses'] ?? [];
 
-        // Users with global asset.view (admin-level) default to scope='all'
-        if ($actor->hasPermission('asset.view') && $meta['scope'] === null) {
+        if ($meta['scope'] !== null) {
+            // Explicit direct-permission scope takes precedence
+            $scope = $meta['scope'];
+        } elseif ($actor->hasPermission('asset.view')) {
+            // Admin-class: unrestricted
             $scope = 'all';
+        } elseif ($actor->hasPermission('asset.view.team')) {
+            // Supervisor-class: team-scoped
+            $scope = 'team';
+        } else {
+            // Default: own (employee, auditor, etc.)
+            $scope = 'own';
         }
 
         // Build assignment context (only meaningful when status = 'assigned')
