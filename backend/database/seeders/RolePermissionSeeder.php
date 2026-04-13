@@ -15,10 +15,11 @@ class RolePermissionSeeder extends Seeder
             $mappings = [
                 'admin' => ['*'],
                 'supervisor' => [
-                    'asset.assign', 'asset.return', 'asset.view.team', 'asset.history.view', 
-                    'category.view', 'unit.view', 'location.view', 'level.view', 
-                    'building.view', 'department.view', 'user.view.team', 
-                    'user.update.team', 'user.permission.override.team', 'report.view.team'
+                    'asset.change_status', 'asset.view.team', 'asset.history.view',
+                    'category.view', 'unit.view', 'location.view', 'level.view',
+                    'building.view', 'department.view', 'user.view.team',
+                    'user.update.team', 'user.permission.override.team', 'report.view.team',
+                    'user.view.permissions',
                 ],
                 'employee' => [
                     'asset.view.own', 'asset.history.view.own', 'report.view.own', 'asset.request.return'

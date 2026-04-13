@@ -2,8 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Asset;
-use App\Models\AssetHistoryLog;
 use App\Models\Permission;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +28,8 @@ class UserPermissionService
             })
             ->get(['permissions.id', 'permissions.code', 'permissions.description',
                    'user_permissions.effect', 'user_permissions.valid_from',
-                   'user_permissions.valid_until', 'user_permissions.granted_by']);
+                   'user_permissions.valid_until', 'user_permissions.granted_by',
+                   'user_permissions.scope', 'user_permissions.allowed_statuses']);
 
         // Effective = role perms + direct allow overrides − direct deny overrides
         $denied  = $directRows->where('pivot.effect', 'deny')->pluck('code')->toArray();
@@ -46,12 +45,16 @@ class UserPermissionService
         return [
             'role_permissions'    => $rolePermissions->map(fn ($p) => ['code' => $p->code, 'description' => $p->description]),
             'direct_permissions'  => $directRows->map(fn ($p) => [
-                'code'        => $p->code,
-                'description' => $p->description,
-                'effect'      => $p->pivot->effect,
-                'valid_from'  => $p->pivot->valid_from,
-                'valid_until' => $p->pivot->valid_until,
-                'granted_by'  => $p->pivot->granted_by,
+                'code'             => $p->code,
+                'description'      => $p->description,
+                'effect'           => $p->pivot->effect,
+                'scope'            => $p->pivot->scope,
+                'allowed_statuses' => $p->pivot->allowed_statuses
+                    ? json_decode($p->pivot->allowed_statuses, true)
+                    : null,
+                'valid_from'       => $p->pivot->valid_from,
+                'valid_until'      => $p->pivot->valid_until,
+                'granted_by'       => $p->pivot->granted_by,
             ]),
             'effective_permissions' => $effective,
         ];
@@ -64,9 +67,11 @@ class UserPermissionService
         User    $user,
         string  $permissionCode,
         User    $grantedBy,
-        ?string $validFrom  = null,
-        ?string $validUntil = null,
-        string  $effect     = 'allow'
+        ?string $validFrom      = null,
+        ?string $validUntil     = null,
+        string  $effect         = 'allow',
+        ?string $scope          = null,
+        ?array  $allowedStatuses = null
     ): void {
         $permission = Permission::where('code', $permissionCode)->firstOrFail();
 
@@ -74,21 +79,23 @@ class UserPermissionService
             ->updateOrInsert(
                 ['user_id' => $user->id, 'permission_id' => $permission->id],
                 [
-                    'effect'      => $effect,
-                    'valid_from'  => $validFrom,
-                    'valid_until' => $validUntil,
-                    'granted_by'  => $grantedBy->id,
-                    'updated_at'  => now(),
-                    'created_at'  => now(),
+                    'effect'           => $effect,
+                    'valid_from'       => $validFrom,
+                    'valid_until'      => $validUntil,
+                    'granted_by'       => $grantedBy->id,
+                    'scope'            => $scope,
+                    'allowed_statuses' => $allowedStatuses !== null ? json_encode($allowedStatuses) : null,
+                    'updated_at'       => now(),
+                    'created_at'       => now(),
                 ]
             );
     }
 
     /**
-     * Batch-grant permissions.  Each element of $permissions is:
-     *   ['code' => string, 'effect' => 'allow'|'deny', 'valid_from' => ?string, 'valid_until' => ?string]
+     * Batch-grant permissions atomically.
      *
-     * Wraps the entire batch in a single transaction for atomicity.
+     * Each element:
+     *   ['code', 'effect', 'valid_from', 'valid_until', 'scope', 'allowed_statuses']
      */
     public function grantBatch(User $user, array $permissions, User $grantedBy): void
     {
@@ -98,9 +105,11 @@ class UserPermissionService
                     $user,
                     $perm['code'],
                     $grantedBy,
-                    $perm['valid_from']  ?? null,
-                    $perm['valid_until'] ?? null,
-                    $perm['effect']      ?? 'allow'
+                    $perm['valid_from']       ?? null,
+                    $perm['valid_until']      ?? null,
+                    $perm['effect']           ?? 'allow',
+                    $perm['scope']            ?? null,
+                    $perm['allowed_statuses'] ?? null
                 );
             }
         });
@@ -120,11 +129,38 @@ class UserPermissionService
     }
 
     /**
-     * Check whether a user's effective permissions include the given code.
-     * Uses the same temporal-validity logic as getPermissions().
+     * Read the scope and allowed_statuses metadata stored in the user's
+     * direct permission record for a given permission code.
+     *
+     * Returns ['scope' => string|null, 'allowed_statuses' => array|null]
      */
-    public function userHasEffectivePermission(User $user, string $code): bool
+    public function getDirectPermissionMeta(User $user, string $permissionCode): array
     {
-        return $user->hasPermission($code);
+        $row = DB::table('user_permissions')
+            ->join('permissions', 'permissions.id', '=', 'user_permissions.permission_id')
+            ->where('user_permissions.user_id', $user->id)
+            ->where('permissions.code', $permissionCode)
+            ->where('user_permissions.effect', 'allow')
+            ->where(function ($q) {
+                $q->whereNull('user_permissions.valid_from')
+                  ->orWhere('user_permissions.valid_from', '<=', now());
+            })
+            ->where(function ($q) {
+                $q->whereNull('user_permissions.valid_until')
+                  ->orWhere('user_permissions.valid_until', '>=', now());
+            })
+            ->select('user_permissions.scope', 'user_permissions.allowed_statuses')
+            ->first();
+
+        if (!$row) {
+            return ['scope' => null, 'allowed_statuses' => null];
+        }
+
+        return [
+            'scope'            => $row->scope,
+            'allowed_statuses' => $row->allowed_statuses
+                ? json_decode($row->allowed_statuses, true)
+                : null,
+        ];
     }
 }

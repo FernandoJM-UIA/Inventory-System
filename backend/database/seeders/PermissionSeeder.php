@@ -15,8 +15,7 @@ class PermissionSeeder extends Seeder
                 'asset.create' => 'Create new assets',
                 'asset.update' => 'Update any asset information',
                 'asset.delete' => 'Delete assets',
-                'asset.assign' => 'Assign any asset to any user',
-                'asset.return' => 'Return any asset',
+                // asset.assign and asset.return are REMOVED — replaced by asset.change_status
                 'asset.view' => 'View all assets',
                 'asset.history.view' => 'View asset history logs',
                 'asset.change_status' => 'Change asset lifecycle status (available/assigned/maintenance/lost/writtenOff)',

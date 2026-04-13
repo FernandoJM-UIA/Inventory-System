@@ -72,7 +72,7 @@ class User extends Authenticatable
     public function directPermissions()
     {
         return $this->belongsToMany(Permission::class, 'user_permissions')
-            ->withPivot('effect', 'valid_from', 'valid_until', 'granted_by')
+            ->withPivot('effect', 'valid_from', 'valid_until', 'granted_by', 'scope', 'allowed_statuses')
             ->withTimestamps();
     }
 

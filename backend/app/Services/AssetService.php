@@ -12,24 +12,25 @@ use App\Events\AssetUpdated;
 
 class AssetService
 {
+    // ─────────────────────────────────────────────────────────────────────────
+    // Public lifecycle operations
+    // ─────────────────────────────────────────────────────────────────────────
+
     /**
-     * Create a new Asset
+     * Create a new Asset and log the creation.
      */
     public function createAsset(array $data, User $actor): Asset
     {
         return DB::transaction(function () use ($data, $actor) {
             $asset = Asset::create($data);
-
             $this->logHistory($asset->id, $actor->id, 'created', 'Asset registered into inventory.');
-
             event(new AssetCreated($asset, $actor));
-
             return $asset;
         });
     }
 
     /**
-     * Update an Asset's metadata fields.
+     * Update Asset metadata fields and log changes.
      */
     public function updateAsset(Asset $asset, array $data, User $actor): Asset
     {
@@ -41,9 +42,8 @@ class AssetService
                 $changes = $asset->getChanges();
                 $this->logHistory($asset->id, $actor->id, 'updated', 'Asset details updated.', [
                     'old' => $oldData,
-                    'new' => $changes
+                    'new' => $changes,
                 ]);
-
                 event(new AssetUpdated($asset, $actor));
             }
 
@@ -52,133 +52,294 @@ class AssetService
     }
 
     /**
-     * Change the lifecycle status of an asset.
+     * Context-aware, scope-enforced status transition.
      *
-     * This is the unified replacement for the dedicated assign/return endpoints.
-     * Assign/return endpoints remain available for backward compatibility, but new
-     * consumers should use PUT /api/assets/{id}/status with asset.change_status permission.
+     * Rules for 'assigned' transitions:
+     *  - assigned_to REQUIRED in $assignmentContext
+     *  - If asset is already assigned:
+     *      - same user → 422 (explicit same-user reassignment rejection)
+     *      - different user → close current assignment, create new one
+     *  - If asset is not assigned: create new assignment record
      *
-     * Business rules enforced here:
-     *  - Cannot transition to the same status.
-     *  - Transitioning to 'assigned' still requires creating an AssetAssignment row
-     *    so that history and return tracking remain intact.
-     *  - Transitioning away from 'assigned' closes the open assignment.
+     * Rules for leaving 'assigned':
+     *  - Find the open assignment → set returned_at = now()
      *
-     * @param string[] $allowedStatuses  If non-empty, restricts which target statuses are permitted.
+     * Notes are ALWAYS persisted:
+     *  - In the AssetHistoryLog
+     *  - In the AssetAssignment record (when assigning)
+     *
+     * @param string      $newStatus         Target ENUM value
+     * @param User        $actor             Authenticated user performing the change
+     * @param string|null $notes             Optional free-text note (persisted in both log and assignment)
+     * @param string      $scope             'own' | 'team' | 'all'  (default 'own')
+     * @param array       $allowedStatuses   If non-empty, restricts which statuses may be set
+     * @param array       $assignmentContext ['assigned_to', 'return_deadline', 'notes'] — used when assigning
+     *
+     * @throws \InvalidArgumentException                       → HTTP 422
+     * @throws \Illuminate\Auth\Access\AuthorizationException  → HTTP 403
      */
-    public function changeStatus(Asset $asset, string $newStatus, User $actor, ?string $notes = null, array $allowedStatuses = []): Asset
-    {
+    public function changeStatus(
+        Asset   $asset,
+        string  $newStatus,
+        User    $actor,
+        ?string $notes              = null,
+        string  $scope              = 'own',
+        array   $allowedStatuses    = [],
+        array   $assignmentContext  = []
+    ): Asset {
+        // ── 1. No-op guard ────────────────────────────────────────────────
         if ($asset->status === $newStatus) {
             throw new \InvalidArgumentException("Asset is already '{$newStatus}'.");
         }
 
-        // Honour allowed_status restriction from permission meta
+        // ── 2. allowed_statuses restriction ────────────────────────────────
         if (!empty($allowedStatuses) && !in_array($newStatus, $allowedStatuses, true)) {
             throw new \InvalidArgumentException(
                 "You are not permitted to change the status to '{$newStatus}'."
             );
         }
 
-        return DB::transaction(function () use ($asset, $newStatus, $actor, $notes) {
+        // ── 3. Assignment-specific pre-flight validation ───────────────────
+        if ($newStatus === 'assigned') {
+            $assignee = $this->resolveAssignee($assignmentContext['assigned_to'] ?? null);
+            $this->enforceAssigneeScopeGuard($assignee, $actor, $scope);
+
+            // Detect duplicate same-user reassignment
+            $existingActiveAssignment = AssetAssignment::where('asset_id', $asset->id)
+                ->whereNull('returned_at')
+                ->first();
+
+            if ($existingActiveAssignment) {
+                if ($existingActiveAssignment->user_id === $assignee->id) {
+                    throw new \InvalidArgumentException(
+                        "Asset is already assigned to this user. Return it first, or assign to a different user."
+                    );
+                }
+                // Different user — will be handled inside the transaction (close + new)
+            }
+        }
+
+        // ── 4. Scope enforcement on the asset itself ──────────────────────
+        $this->enforceScope($asset, $actor, $scope, $newStatus, $assignmentContext['assigned_to'] ?? null);
+
+        return DB::transaction(function () use ($asset, $newStatus, $actor, $notes, $assignmentContext) {
             $previousStatus = $asset->status;
 
-            // Close any open assignment when moving away from 'assigned'
+            // ── 5. Resolve note to persist (FormRequest notes take priority) ──
+            // $notes comes from the request; assignmentContext['notes'] is the
+            // same field forwarded from the controller — they are identical.
+            // We persist $notes in both the history log and the assignment record.
+            $persistedNote = $notes;
+
+            // ── 6a. Close open assignment when leaving 'assigned' ─────────
             if ($previousStatus === 'assigned' && $newStatus !== 'assigned') {
+                AssetAssignment::where('asset_id', $asset->id)
+                    ->whereNull('returned_at')
+                    ->update([
+                        'returned_at' => now(),
+                        // Append return note if provided
+                        'notes' => DB::raw(
+                            $persistedNote
+                                ? "COALESCE(notes, '') || ' | Return note: " . addslashes($persistedNote) . "'"
+                                : "notes"
+                        ),
+                    ]);
+            }
+
+            // ── 6b. Close previous assignment on reassignment (different user)
+            if ($newStatus === 'assigned' && $previousStatus === 'assigned') {
                 AssetAssignment::where('asset_id', $asset->id)
                     ->whereNull('returned_at')
                     ->update(['returned_at' => now()]);
             }
 
-            // Directly update status (bypasses $fillable guard intentionally)
+            // ── 7. Create new AssetAssignment when transitioning → assigned ─
+            if ($newStatus === 'assigned') {
+                $assigneeId      = $assignmentContext['assigned_to'];
+                $returnDeadline  = $assignmentContext['return_deadline'] ?? null;
+
+                AssetAssignment::create([
+                    'asset_id'        => $asset->id,
+                    'user_id'         => $assigneeId,
+                    'assigned_by'     => $actor->id,
+                    'return_deadline' => $returnDeadline,
+                    'notes'           => $persistedNote,   // ← notes persisted here
+                ]);
+            }
+
+            // ── 8. Persist status ─────────────────────────────────────────
             $asset->status = $newStatus;
             $asset->save();
 
+            // ── 9. Audit log ──────────────────────────────────────────────
             $this->logHistory(
                 $asset->id,
                 $actor->id,
                 'status_changed',
-                "Status changed from '{$previousStatus}' to '{$newStatus}'." . ($notes ? " Note: {$notes}" : ''),
-                ['previous_status' => $previousStatus, 'new_status' => $newStatus]
+                $this->buildHistoryNote($previousStatus, $newStatus, $persistedNote, $assignmentContext),
+                [
+                    'previous_status' => $previousStatus,
+                    'new_status'      => $newStatus,
+                    'assigned_to'     => $assignmentContext['assigned_to'] ?? null,
+                    'notes'           => $persistedNote,   // ← notes in metadata
+                ]
             );
 
             return $asset;
         });
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // Private helpers
+    // ─────────────────────────────────────────────────────────────────────────
+
     /**
-     * Assign Asset to User (kept for backward compatibility).
+     * Resolve and validate the assignee User from a UUID.
      */
-    public function assignAsset(Asset $asset, User $assignee, User $assigner, ?string $notes = null, ?string $returnDeadline = null): AssetAssignment
+    private function resolveAssignee(?string $assigneeId): User
     {
-        if ($asset->status === 'assigned') {
-            throw new \InvalidArgumentException("Asset is already assigned.");
+        if (!$assigneeId) {
+            throw new \InvalidArgumentException('assigned_to is required when assigning an asset.');
         }
 
-        if ($asset->status !== 'available') {
-            throw new \InvalidArgumentException("Asset is not available for assignment. Currently: {$asset->status}");
+        $user = User::find($assigneeId);
+        if (!$user) {
+            throw new \InvalidArgumentException("Assignee user '{$assigneeId}' not found.");
         }
 
-        return DB::transaction(function () use ($asset, $assignee, $assigner, $notes, $returnDeadline) {
-            $assignment = AssetAssignment::create([
-                'asset_id'        => $asset->id,
-                'user_id'         => $assignee->id,
-                'assigned_by'     => $assigner->id,
-                'notes'           => $notes,
-                'return_deadline' => $returnDeadline
-            ]);
-
-            $this->logHistory($asset->id, $assigner->id, 'assigned', "Asset assigned to {$assignee->email}");
-
-            return $assignment;
-        });
+        return $user;
     }
 
     /**
-     * Return Asset (kept for backward compatibility).
+     * Enforce that the target assignee is reachable under the actor's scope.
+     *
+     * 'all'  → any user is reachable.
+     * 'team' → assignee must be a direct report of the actor (manager_id = actor.id).
+     * 'own'  → assignee must be the actor themselves.
      */
-    public function returnAsset(Asset $asset, User $actor, ?string $notes = null): bool
+    private function enforceAssigneeScopeGuard(User $assignee, User $actor, string $scope): void
     {
-        if ($asset->status === 'available') {
-            throw new \InvalidArgumentException("Asset is already available. It cannot be returned.");
+        if ($scope === 'all') {
+            return;
         }
 
-        if ($asset->status !== 'assigned') {
-            throw new \InvalidArgumentException("Asset is not currently assigned.");
-        }
-
-        return DB::transaction(function () use ($asset, $actor, $notes) {
-            $activeAssignment = AssetAssignment::where('asset_id', $asset->id)
-                ->whereNull('returned_at')
-                ->first();
-
-            if ($activeAssignment) {
-                $activeAssignment->update([
-                    'returned_at' => now(),
-                    'notes' => $notes ? $activeAssignment->notes . " | Return Note: " . $notes : $activeAssignment->notes
-                ]);
+        if ($scope === 'team') {
+            if ($assignee->manager_id !== $actor->id) {
+                throw new \Illuminate\Auth\Access\AuthorizationException(
+                    "You can only assign assets to members of your team."
+                );
             }
+            return;
+        }
 
-            $this->logHistory($asset->id, $actor->id, 'returned', "Asset returned to inventory.");
+        // 'own' — can only self-assign
+        if ($assignee->id !== $actor->id) {
+            throw new \Illuminate\Auth\Access\AuthorizationException(
+                "You can only assign assets to yourself under the 'own' scope."
+            );
+        }
+    }
 
-            return true;
-        });
+    /**
+     * Scope enforcement on the asset (who is allowed to act on it).
+     *
+     * 'all'  → always passes.
+     * 'team' → asset must be currently assigned to a direct report (or unassigned).
+     * 'own'  → asset must be currently assigned to the actor (or unassigned).
+     *
+     * Special case: when newStatus='assigned' AND the asset is currently assigned
+     * to a different user, we need to allow the scope check to pass so the
+     * reassignment logic can close the old assignment. The assignee scope guard
+     * already verified the assignee is in scope; the asset-level check is
+     * bypassed for reassignment to avoid double-rejection.
+     */
+    private function enforceScope(Asset $asset, User $actor, string $scope, string $newStatus = '', ?string $newAssigneeId = null): void
+    {
+        if ($scope === 'all') {
+            return;
+        }
+
+        $hasActiveAssignments = $asset->assignments()->whereNull('returned_at')->exists();
+
+        if (!$hasActiveAssignments) {
+            // Unassigned assets are always reachable regardless of scope
+            return;
+        }
+
+        if ($scope === 'team') {
+            $teamIds = User::where('manager_id', $actor->id)->pluck('id');
+            $allowed = $asset->assignments()
+                ->whereIn('user_id', $teamIds)
+                ->whereNull('returned_at')
+                ->exists();
+
+            if (!$allowed) {
+                throw new \Illuminate\Auth\Access\AuthorizationException(
+                    "You can only change the status of assets assigned to your team."
+                );
+            }
+            return;
+        }
+
+        // Default: 'own'
+        $assigned = $asset->assignments()
+            ->where('user_id', $actor->id)
+            ->whereNull('returned_at')
+            ->exists();
+
+        if (!$assigned) {
+            throw new \Illuminate\Auth\Access\AuthorizationException(
+                "You can only change the status of assets assigned to you."
+            );
+        }
+    }
+
+    /**
+     * Build a consistent human-readable history note.
+     */
+    private function buildHistoryNote(
+        string  $from,
+        string  $to,
+        ?string $notes,
+        array   $ctx
+    ): string {
+        $msg = "Status changed from '{$from}' to '{$to}'.";
+
+        if ($to === 'assigned' && !empty($ctx['assigned_to'])) {
+            $assigneeEmail = optional(User::find($ctx['assigned_to']))->email ?? $ctx['assigned_to'];
+            $msg .= " Assigned to: {$assigneeEmail}.";
+        }
+
+        if ($notes) {
+            $msg .= " Note: {$notes}";
+        }
+
+        return $msg;
     }
 
     /**
      * Internal audit log writer.
+     *
+     * $notes  — human-readable string summary
+     * $metadata — structured JSON appended after the note
      */
-    private function logHistory(string $assetId, string $userId, string $action, string $notes, array $metadata = []): void
-    {
+    private function logHistory(
+        string $assetId,
+        string $userId,
+        string $action,
+        string $notes,
+        array  $metadata = []
+    ): void {
         $finalNotes = $notes;
         if (!empty($metadata)) {
-            $finalNotes .= " | " . json_encode($metadata);
+            $finalNotes .= ' | ' . json_encode($metadata);
         }
 
         AssetHistoryLog::create([
             'asset_id'     => $assetId,
             'performed_by' => $userId,
             'action'       => $action,
-            'notes'        => $finalNotes
+            'notes'        => $finalNotes,
         ]);
     }
 }

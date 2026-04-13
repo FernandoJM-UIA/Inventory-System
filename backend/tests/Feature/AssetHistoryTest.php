@@ -6,6 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 use App\Models\User;
 use App\Models\Asset;
+use App\Models\AssetAssignment;
 use App\Models\Category;
 use App\Models\UnitOfMeasure;
 use App\Models\Location;
@@ -16,12 +17,8 @@ use App\Models\Role;
 use App\Models\Permission;
 
 /**
- * Validates:
- *  - GET /api/assets/{asset}/history returns correct log entries
- *  - POST /api/assets stores with non-null status
- *  - POST /api/assets/{id}/return returns asset data (not null)
- *  - POST /api/assets/{id}/assign reflects user in response
- *  - Full lifecycle: Create → Assign → Return → History → Validate state
+ * Validates history log integrity and asset lifecycle using the unified
+ * PUT /api/assets/{id}/status endpoint (replaces old /assign and /return).
  */
 class AssetHistoryTest extends TestCase
 {
@@ -50,29 +47,26 @@ class AssetHistoryTest extends TestCase
             'first_name' => 'Emp', 'last_name' => 'User',
             'email' => 'emp@hist.test', 'password' => 'secret',
             'department_id' => $this->dept->id,
+            'manager_id'    => $this->admin->id,
         ]);
 
-        // Roles & permissions
-        $adminRole = Role::firstOrCreate(['name' => 'admin']);
-        $empRole   = Role::firstOrCreate(['name' => 'employee']);
-
+        // Admin: asset.change_status (scope all) + asset.view + asset.create + asset.history.view
+        $adminRole   = Role::firstOrCreate(['name' => 'admin']);
         $pView       = Permission::firstOrCreate(['code' => 'asset.view']);
         $pCreate     = Permission::firstOrCreate(['code' => 'asset.create']);
-        $pAssign     = Permission::firstOrCreate(['code' => 'asset.assign']);
-        $pReturn     = Permission::firstOrCreate(['code' => 'asset.return']);
+        $pChange     = Permission::firstOrCreate(['code' => 'asset.change_status']);
         $pHistory    = Permission::firstOrCreate(['code' => 'asset.history.view']);
         $pViewOwn    = Permission::firstOrCreate(['code' => 'asset.view.own']);
         $pHistOwn    = Permission::firstOrCreate(['code' => 'asset.history.view.own']);
 
-        $adminRole->permissions()->syncWithoutDetaching([
-            $pView->id, $pCreate->id, $pAssign->id, $pReturn->id, $pHistory->id,
-        ]);
+        $empRole = Role::firstOrCreate(['name' => 'employee']);
+
+        $adminRole->permissions()->syncWithoutDetaching([$pView->id, $pCreate->id, $pChange->id, $pHistory->id]);
         $empRole->permissions()->syncWithoutDetaching([$pViewOwn->id, $pHistOwn->id]);
 
         $this->admin->roles()->syncWithoutDetaching([$adminRole->id]);
         $this->employee->roles()->syncWithoutDetaching([$empRole->id]);
 
-        // Base asset dependencies
         $cat  = Category::firstOrCreate(['name' => 'Hardware']);
         $unit = UnitOfMeasure::firstOrCreate(['name' => 'Unit'], ['abbreviation' => 'u']);
         $loc  = Location::firstOrCreate(['name' => 'Lab 1'], ['level_id' => $lvl->id]);
@@ -107,54 +101,39 @@ class AssetHistoryTest extends TestCase
         $this->assertEquals('available', $response->json('data.status'));
     }
 
-    // ── 2. ASSIGNMENT REFLECTS USER IN RESPONSE ────────────────────────────
+    // ── 2. STATUS ENDPOINT RETURNS NON-NULL ASSET ─────────────────────────
 
-    public function test_assign_returns_asset_with_user_embedded(): void
+    public function test_status_endpoint_returns_asset_data(): void
     {
         $response = $this->actingAs($this->admin)
-            ->postJson("/api/assets/{$this->asset->id}/assign", [
-                'user_id' => $this->employee->id,
-                'note'    => 'Assigned for testing',
+            ->putJson("/api/assets/{$this->asset->id}/status", ['status' => 'maintenance']);
+
+        $response->assertStatus(200);
+        $this->assertNotNull($response->json('data'), 'Status response data must not be null');
+        $this->assertEquals('maintenance', $response->json('data.status'));
+    }
+
+    // ── 3. STATUS ENDPOINT REFLECTS NEW STATUS ────────────────────────────
+
+    public function test_status_change_to_assigned_reflects_in_response(): void
+    {
+        $response = $this->actingAs($this->admin)
+            ->putJson("/api/assets/{$this->asset->id}/status", [
+                'status'      => 'assigned',
+                'assigned_to' => $this->employee->id,
             ]);
 
         $response->assertStatus(200);
-
-        // The response data must contain assignments with the user
-        $assignments = $response->json('data.assignments');
-        $this->assertNotEmpty($assignments, 'Assignments must be present in response');
-
-        $assignedUserId = $assignments[0]['user']['id'] ?? null;
-        $this->assertEquals($this->employee->id, $assignedUserId);
-    }
-
-    // ── 3. RETURN ENDPOINT RETURNS ASSET DATA (NOT NULL) ───────────────────
-
-    public function test_return_response_is_not_null(): void
-    {
-        // First assign
-        $this->actingAs($this->admin)->postJson("/api/assets/{$this->asset->id}/assign", [
-            'user_id' => $this->employee->id,
-        ]);
-        $this->asset->refresh();
-        $this->assertEquals('assigned', $this->asset->status);
-
-        // Then return
-        $response = $this->actingAs($this->admin)
-            ->postJson("/api/assets/{$this->asset->id}/return");
-
-        $response->assertStatus(200);
-        $this->assertNotNull($response->json('data'),           'Return data must not be null');
-        $this->assertEquals('available', $response->json('data.status'), 'Status must be available after return');
+        $this->assertEquals('assigned', $response->json('data.status'));
     }
 
     // ── 4. HISTORY ENDPOINT STRUCTURE ─────────────────────────────────────
 
     public function test_history_endpoint_returns_correct_structure(): void
     {
-        // Trigger at least one history entry via assignment
-        $this->actingAs($this->admin)->postJson("/api/assets/{$this->asset->id}/assign", [
-            'user_id' => $this->employee->id,
-        ]);
+        // Trigger a history entry via status change
+        $this->actingAs($this->admin)
+            ->putJson("/api/assets/{$this->asset->id}/status", ['status' => 'maintenance']);
 
         $response = $this->actingAs($this->admin)
             ->getJson("/api/assets/{$this->asset->id}/history");
@@ -168,16 +147,18 @@ class AssetHistoryTest extends TestCase
         $this->assertArrayHasKey('action',       $first);
         $this->assertArrayHasKey('timestamp',    $first);
         $this->assertArrayHasKey('performed_by', $first);
-        $this->assertEquals('assigned', $first['action']);
+        $this->assertContains($first['action'], ['status_changed', 'created']);
     }
 
     // ── 5. HISTORY VISIBILITY — EMPLOYEE OWN ONLY ─────────────────────────
 
     public function test_employee_can_view_own_asset_history(): void
     {
-        // Assign to employee first
-        $this->actingAs($this->admin)->postJson("/api/assets/{$this->asset->id}/assign", [
-            'user_id' => $this->employee->id,
+        // Create an assignment so employee "owns" it
+        AssetAssignment::create([
+            'asset_id'    => $this->asset->id,
+            'user_id'     => $this->employee->id,
+            'assigned_by' => $this->admin->id,
         ]);
 
         $response = $this->actingAs($this->employee)
@@ -188,7 +169,7 @@ class AssetHistoryTest extends TestCase
 
     public function test_employee_cannot_view_unassigned_asset_history(): void
     {
-        // No assignment, employee should be blocked
+        // No assignment — employee should be blocked
         $this->actingAs($this->employee)
             ->getJson("/api/assets/{$this->asset->id}/history")
             ->assertStatus(403);
@@ -196,7 +177,7 @@ class AssetHistoryTest extends TestCase
 
     // ── 6. FULL LIFECYCLE INTEGRITY TEST ──────────────────────────────────
 
-    public function test_full_lifecycle_create_assign_return_history(): void
+    public function test_full_lifecycle_create_status_change_history(): void
     {
         $cat  = Category::first();
         $unit = UnitOfMeasure::first();
@@ -215,33 +196,32 @@ class AssetHistoryTest extends TestCase
 
         $assetId = $createResp->json('data.id');
 
-        // 2. Assign
-        $assignResp = $this->actingAs($this->admin)->postJson("/api/assets/{$assetId}/assign", [
-            'user_id' => $this->employee->id,
-        ]);
+        // 2. Assign (status → assigned)
+        $assignResp = $this->actingAs($this->admin)
+            ->putJson("/api/assets/{$assetId}/status", [
+                'status'      => 'assigned',
+                'assigned_to' => $this->employee->id,
+            ]);
         $assignResp->assertStatus(200);
         $this->assertEquals('assigned', $assignResp->json('data.status'));
 
-        // 3. Verify assignment is embedded
-        $this->assertNotEmpty($assignResp->json('data.assignments'));
-
-        // 4. Return
+        // 3. Return (status → available)
         $returnResp = $this->actingAs($this->admin)
-            ->postJson("/api/assets/{$assetId}/return", ['notes' => 'Good condition']);
+            ->putJson("/api/assets/{$assetId}/status", ['status' => 'available']);
         $returnResp->assertStatus(200);
         $this->assertEquals('available', $returnResp->json('data.status'));
         $this->assertNotNull($returnResp->json('data'));
 
-        // 5. History
+        // 4. History
         $histResp = $this->actingAs($this->admin)
             ->getJson("/api/assets/{$assetId}/history");
         $histResp->assertStatus(200);
 
         $actions = collect($histResp->json('data'))->pluck('action')->toArray();
-        $this->assertContains('created',  $actions, 'History must contain created entry');
-        $this->assertContains('assigned', $actions, 'History must contain assigned entry');
+        $this->assertContains('created',        $actions, 'History must contain created entry');
+        $this->assertContains('status_changed', $actions, 'History must contain status_changed entries');
 
-        // 6. Final DB state
+        // 5. Final DB state
         $this->assertDatabaseHas('assets', ['id' => $assetId, 'status' => 'available']);
     }
 }

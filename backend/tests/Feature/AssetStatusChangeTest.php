@@ -202,7 +202,8 @@ class AssetStatusChangeTest extends TestCase
             $this->asset,
             'lost',
             $this->admin,
-            null,
+            null,             // notes
+            'all',            // scope (all = bypass scope-guard, test allowed_statuses)
             ['available', 'maintenance']  // 'lost' is NOT in the allowed list
         );
     }
