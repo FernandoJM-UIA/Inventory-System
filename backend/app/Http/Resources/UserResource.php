@@ -33,6 +33,7 @@ class UserResource extends JsonResource
                 'id' => $r->id,
                 'name' => $r->name,
             ])),
+            'effective_permissions' => $this->getEffectivePermissions(),
         ];
     }
 }

@@ -124,4 +124,40 @@ class User extends Authenticatable
 
         return $this->permissionCache[$cacheKey] = $hasRolePerm;
     }
+
+    /**
+     * Get the flat array of all currently active permission codes.
+     * Respects roles, direct permissions, allow/deny effects, and temporal constraints.
+     */
+    public function getEffectivePermissions(): array
+    {
+        // 1. Base permissions from Roles
+        $rolePermissionCodes = Permission::whereHas('roles', function ($q) {
+            $q->whereHas('users', fn($u) => $u->where('users.id', $this->id));
+        })->pluck('code')->toArray();
+
+        // 2. Direct permissions (active today)
+        $directRows = $this->directPermissions()
+            ->where(function ($q) {
+                $q->whereNull('user_permissions.valid_from')
+                  ->orWhere('user_permissions.valid_from', '<=', now());
+            })
+            ->where(function ($q) {
+                $q->whereNull('user_permissions.valid_until')
+                  ->orWhere('user_permissions.valid_until', '>=', now());
+            })
+            ->get(['code', 'effect']);
+
+        $denied  = $directRows->where('pivot.effect', 'deny')->pluck('code')->toArray();
+        $granted = $directRows->where('pivot.effect', 'allow')->pluck('code')->toArray();
+
+        // 3. Final merge (Role perms + Direct allows) - Direct denies
+        $effective = collect($rolePermissionCodes)
+            ->merge($granted)
+            ->unique()
+            ->reject(fn($code) => in_array($code, $denied))
+            ->values();
+
+        return $effective->toArray();
+    }
 }

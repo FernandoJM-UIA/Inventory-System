@@ -30,10 +30,11 @@ class AuthController extends Controller
         }
 
         $token = $user->createToken('api-token')->plainTextToken;
+        $user->load(['department', 'manager', 'roles']);
 
         return $this->success([
             'token' => $token,
-            'user' => $user
+            'user' => new \App\Http\Resources\UserResource($user)
         ], 'Login successful');
     }
 
