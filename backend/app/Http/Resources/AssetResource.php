@@ -14,7 +14,7 @@ class AssetResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return [
+        $base = [
             'id' => $this->id,
             'name' => $this->name,
             'serial_number' => $this->serial_number,
@@ -58,5 +58,34 @@ class AssetResource extends JsonResource
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
+
+        // ── Phase 3.1: Frontend mapping helpers ─────────────────────────
+        if ($this->relationLoaded('assignments')) {
+            $activeAssignment = $this->assignments->firstWhere('returned_at', null);
+            
+            if ($activeAssignment) {
+                $base['current_assignment'] = [
+                    'id'              => $activeAssignment->id,
+                    'notes'           => $activeAssignment->notes,
+                    'return_deadline' => $activeAssignment->return_deadline,
+                    'assigned_at'     => $activeAssignment->created_at?->toIso8601String(),
+                ];
+
+                if ($activeAssignment->relationLoaded('user') && $activeAssignment->user) {
+                    $base['assigned_to_user'] = [
+                        'id'        => $activeAssignment->user->id,
+                        'email'     => $activeAssignment->user->email,
+                        'full_name' => "{$activeAssignment->user->first_name} {$activeAssignment->user->last_name}",
+                    ];
+                } else {
+                    $base['assigned_to_user'] = null;
+                }
+            } else {
+                $base['current_assignment'] = null;
+                $base['assigned_to_user'] = null;
+            }
+        }
+
+        return $base;
     }
 }

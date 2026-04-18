@@ -36,4 +36,17 @@ class AuthController extends Controller
             'user' => $user
         ], 'Login successful');
     }
+
+    public function logout(Request $request)
+    {
+        $request->user()->currentAccessToken()->delete();
+        return $this->success(null, 'Logged out successfully');
+    }
+
+    public function me(Request $request)
+    {
+        $user = $request->user();
+        $user->load(['department', 'manager', 'roles', 'directPermissions']);
+        return $this->success(new \App\Http\Resources\UserResource($user));
+    }
 }

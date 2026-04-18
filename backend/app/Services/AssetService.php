@@ -133,24 +133,36 @@ class AssetService
 
             // ── 6a. Close open assignment when leaving 'assigned' ─────────
             if ($previousStatus === 'assigned' && $newStatus !== 'assigned') {
-                AssetAssignment::where('asset_id', $asset->id)
+                $assignmentResponse = AssetAssignment::where('asset_id', $asset->id)
                     ->whereNull('returned_at')
-                    ->update([
+                    ->first();
+
+                if ($assignmentResponse) {
+                    $newNotes = $assignmentResponse->notes;
+                    if ($persistedNote) {
+                        $newNotes = $newNotes ? "{$newNotes} | Return note: {$persistedNote}" : "Return note: {$persistedNote}";
+                    }
+                    $assignmentResponse->update([
                         'returned_at' => now(),
-                        // Append return note if provided
-                        'notes' => DB::raw(
-                            $persistedNote
-                                ? "COALESCE(notes, '') || ' | Return note: " . addslashes($persistedNote) . "'"
-                                : "notes"
-                        ),
+                        'notes' => $newNotes,
                     ]);
+                }
             }
 
             // ── 6b. Close previous assignment on reassignment (different user)
             if ($newStatus === 'assigned' && $previousStatus === 'assigned') {
-                AssetAssignment::where('asset_id', $asset->id)
+                $assignmentResponse = AssetAssignment::where('asset_id', $asset->id)
                     ->whereNull('returned_at')
-                    ->update(['returned_at' => now()]);
+                    ->first();
+
+                if ($assignmentResponse) {
+                    $newNotes = $assignmentResponse->notes;
+                    $newNotes = $newNotes ? "{$newNotes} | Auto-closed for reassignment" : "Auto-closed for reassignment";
+                    $assignmentResponse->update([
+                        'returned_at' => now(),
+                        'notes' => $newNotes,
+                    ]);
+                }
             }
 
             // ── 7. Create new AssetAssignment when transitioning → assigned ─
@@ -186,6 +198,28 @@ class AssetService
             );
 
             return $asset;
+        });
+    }
+
+    /**
+     * Delete an asset with safety guards.
+     *
+     * @param Asset $asset
+     * @param User $actor
+     * @throws \InvalidArgumentException if asset has active assignments.
+     */
+    public function deleteAsset(Asset $asset, User $actor): void
+    {
+        $hasActiveAssignment = $asset->assignments()->whereNull('returned_at')->exists();
+
+        if ($hasActiveAssignment) {
+            throw new \InvalidArgumentException("Cannot delete asset. It is currently assigned. Return the asset first.");
+        }
+
+        DB::transaction(function () use ($asset, $actor) {
+            // Log deletion
+            $this->logHistory($asset->id, $actor->id, 'deleted', 'Asset soft deleted by user.');
+            $asset->delete();
         });
     }
 

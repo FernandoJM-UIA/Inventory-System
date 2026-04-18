@@ -9,6 +9,30 @@ class UserResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        return parent::toArray($request);
+        return [
+            'id' => $this->id,
+            'first_name' => $this->first_name,
+            'last_name' => $this->last_name,
+            'full_name' => "{$this->first_name} {$this->last_name}",
+            'email' => $this->email,
+            'employee_number' => $this->employee_number,
+            'is_active' => $this->is_active,
+            'manager_id' => $this->manager_id,
+            'department_id' => $this->department_id,
+            'profile_image_url' => $this->profile_image_url,
+            'building_id' => $this->building_id,
+            'level_id' => $this->level_id,
+            'created_at' => $this->created_at?->toIso8601String(),
+            'department' => $this->whenLoaded('department', fn() => new DepartmentResource($this->department)),
+            'manager' => $this->whenLoaded('manager', fn() => [
+                'id' => $this->manager->id,
+                'full_name' => "{$this->manager->first_name} {$this->manager->last_name}",
+                'email' => $this->manager->email,
+            ]),
+            'roles' => $this->whenLoaded('roles', fn() => $this->roles->map(fn($r) => [
+                'id' => $r->id,
+                'name' => $r->name,
+            ])),
+        ];
     }
 }

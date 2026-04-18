@@ -22,18 +22,28 @@ class UserController extends Controller
     public function index(Request $request): JsonResponse
     {
         $actor = $request->user();
-        $query = User::with(['department', 'building', 'level', 'manager']);
+        $query = User::with(['department', 'manager', 'roles']);
 
         if ($actor->hasPermission('user.view')) {
-            // Admin / Auditor global read — no scope filter
+            // Admin / Auditor global read
         } elseif ($actor->hasPermission('user.view.team')) {
-            // Supervisor: only direct reports + themselves
             $query->where(function ($q) use ($actor) {
                 $q->where('manager_id', $actor->id)
                   ->orWhere('id', $actor->id);
             });
         } else {
             return $this->error('Forbidden', 403);
+        }
+
+        // Search filter
+        if ($request->filled('search')) {
+            $term = '%' . $request->search . '%';
+            $query->where(function ($q) use ($term) {
+                $q->where('first_name', 'ilike', $term)
+                  ->orWhere('last_name', 'ilike', $term)
+                  ->orWhere('email', 'ilike', $term)
+                  ->orWhere('employee_number', 'ilike', $term);
+            });
         }
 
         $users = $query->paginate(15);
@@ -84,7 +94,7 @@ class UserController extends Controller
             $data['password'] = Hash::make($data['password']);
 
             $user = User::create($data);
-            $user->load(['department', 'building', 'level']);
+            $user->load(['department', 'manager', 'roles']);
 
             return $this->success(new UserResource($user), 'User created successfully', 201);
         });
@@ -121,7 +131,7 @@ class UserController extends Controller
             }
 
             $user->update($data);
-            $user->load(['department', 'building', 'level']);
+            $user->load(['department', 'manager', 'roles']);
 
             return $this->success(new UserResource($user), 'User updated successfully');
         });
@@ -131,13 +141,61 @@ class UserController extends Controller
 
     public function destroy(Request $request, User $user): JsonResponse
     {
-        // Only users with user.delete permission may reach this (enforced in route middleware)
-        // Extra guard: prevent self-deletion
         if ($user->id === $request->user()->id) {
             return $this->error('You cannot delete your own account.', 422);
         }
 
         $user->delete();
         return $this->success(null, 'User deleted successfully');
+    }
+
+    // ─── ASSETS ─────────────────────────────────────────────────────────────
+
+    /**
+     * GET /api/users/{user}/assets
+     * Returns all assets currently or historically assigned to a user.
+     * RBAC: admin sees any user, supervisor sees team, others see self.
+     */
+    public function assets(Request $request, User $user): JsonResponse
+    {
+        $actor = $request->user();
+
+        // Scope check
+        if (!$actor->hasPermission('user.view')) {
+            if ($actor->hasPermission('user.view.team')) {
+                if ($user->manager_id !== $actor->id && $user->id !== $actor->id) {
+                    return $this->error('Forbidden', 403);
+                }
+            } else {
+                // Own: can only see own assets
+                if ($user->id !== $actor->id) {
+                    return $this->error('Forbidden', 403);
+                }
+            }
+        }
+
+        $assignments = $user->assignments()
+            ->with(['asset.category', 'asset.location', 'asset.unitOfMeasure'])
+            ->orderByDesc('created_at')
+            ->paginate(15);
+
+        $data = $assignments->through(fn($a) => [
+            'assignment_id'   => $a->id,
+            'assigned_at'     => $a->created_at?->toIso8601String(),
+            'returned_at'     => $a->returned_at,
+            'return_deadline' => $a->return_deadline,
+            'notes'           => $a->notes,
+            'is_active'       => $a->returned_at === null,
+            'asset'           => $a->asset ? [
+                'id'          => $a->asset->id,
+                'name'        => $a->asset->name,
+                'uia_number'  => $a->asset->uia_number,
+                'status'      => $a->asset->status,
+                'category'    => $a->asset->category ? ['id' => $a->asset->category->id, 'name' => $a->asset->category->name] : null,
+                'location'    => $a->asset->location ? ['id' => $a->asset->location->id, 'name' => $a->asset->location->name] : null,
+            ] : null,
+        ]);
+
+        return $this->success($data->toArray());
     }
 }

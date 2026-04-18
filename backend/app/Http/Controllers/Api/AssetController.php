@@ -25,24 +25,47 @@ class AssetController extends Controller
         protected UserPermissionService  $permissionService
     ) {}
 
-    // ─── GET /api/assets ────────────────────────────────────────────────────
+    // ─── GET /api/assets ───────────────────────────────────────────────────────
 
     public function index(Request $request): JsonResponse
     {
         $user  = $request->user();
-        $query = Asset::with(['category', 'location', 'unitOfMeasure']);
+        $query = Asset::with(['category', 'location', 'unitOfMeasure', 'assignments.user']);
 
+        // ── Scope filter ─────────────────────────────────────────────────
         if ($user->hasPermission('asset.view')) {
-            // Admin-level: full visibility — no filter applied
+            // Admin-level: full visibility
         } elseif ($user->hasPermission('asset.view.team')) {
             $teamIds = User::where('manager_id', $user->id)->pluck('id');
-            $query->whereHas('assignments', function ($q) use ($teamIds) {
-                $q->whereIn('user_id', $teamIds)->whereNull('returned_at');
-            });
+            $query->whereHas('assignments', fn($q) =>
+                $q->whereIn('user_id', $teamIds)->whereNull('returned_at')
+            );
         } elseif ($user->hasPermission('asset.view.own')) {
-            $query->whereHas('assignments', function ($q) use ($user) {
-                $q->where('user_id', $user->id)->whereNull('returned_at');
+            $query->whereHas('assignments', fn($q) =>
+                $q->where('user_id', $user->id)->whereNull('returned_at')
+            );
+        }
+
+        // ── Search & filter ─────────────────────────────────────────────
+        if ($request->filled('search')) {
+            $term = '%' . $request->search . '%';
+            $query->where(function ($q) use ($term) {
+                $q->where('name', 'ilike', $term)
+                  ->orWhere('serial_number', 'ilike', $term)
+                  ->orWhere('uia_number', 'ilike', $term);
             });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->category_id);
+        }
+
+        if ($request->filled('location_id')) {
+            $query->where('location_id', $request->location_id);
         }
 
         $assets = $query->paginate(15);
@@ -91,13 +114,53 @@ class AssetController extends Controller
         return $this->success(new AssetResource($asset), 'Asset registered successfully', 201);
     }
 
-    // ─── PUT /api/assets/{asset} ─────────────────────────────────────────────
+    // ─── PUT /api/assets/{asset} ───────────────────────────────────────────────────
 
     public function update(UpdateAssetRequest $request, Asset $asset): JsonResponse
     {
-        $asset = $this->assetService->updateAsset($asset, $request->validated(), $request->user());
+        $actor = $request->user();
+
+        // ── Scope enforcement (mirrors changeStatus logic) ────────────────────
+        if (!$actor->hasPermission('asset.view')) {
+            // Not an admin-class actor — check narrower scope
+            if ($actor->hasPermission('asset.view.team')) {
+                $teamIds = User::where('manager_id', $actor->id)->pluck('id');
+                $allowed = $asset->assignments()
+                    ->whereIn('user_id', $teamIds)
+                    ->whereNull('returned_at')
+                    ->exists();
+                // Unassigned assets are visible to team-scoped actors
+                $hasActive = $asset->assignments()->whereNull('returned_at')->exists();
+                if ($hasActive && !$allowed) {
+                    return $this->error('You can only update assets assigned to your team.', 403);
+                }
+            } elseif ($actor->hasPermission('asset.view.own')) {
+                $isOwn = $asset->assignments()
+                    ->where('user_id', $actor->id)
+                    ->whereNull('returned_at')
+                    ->exists();
+                $hasActive = $asset->assignments()->whereNull('returned_at')->exists();
+                if ($hasActive && !$isOwn) {
+                    return $this->error('You can only update assets assigned to you.', 403);
+                }
+            }
+        }
+
+        $asset = $this->assetService->updateAsset($asset, $request->validated(), $actor);
         $asset->load(['category', 'location', 'unitOfMeasure']);
         return $this->success(new AssetResource($asset), 'Asset updated successfully');
+    }
+
+    // ─── DELETE /api/assets/{asset} ──────────────────────────────────────────────
+
+    public function destroy(Request $request, Asset $asset): JsonResponse
+    {
+        try {
+            $this->assetService->deleteAsset($asset, $request->user());
+            return $this->success(null, 'Asset deleted successfully');
+        } catch (\InvalidArgumentException $e) {
+            return $this->error($e->getMessage(), 422);
+        }
     }
 
     // ─── PUT /api/assets/{asset}/status ─────────────────────────────────────
@@ -206,5 +269,54 @@ class AssetController extends Controller
             ]);
 
         return $this->success($logs, 'Asset history retrieved successfully');
+    }
+
+    // ─── GET /api/assets/{asset}/assignments ─────────────────────────────────
+
+    public function assignments(Request $request, Asset $asset): JsonResponse
+    {
+        $user = $request->user();
+
+        if (!$user->hasPermission('asset.view')) {
+            if ($user->hasPermission('asset.view.team')) {
+                $teamIds = User::where('manager_id', $user->id)->pluck('id');
+                $allowed = $asset->assignments()->whereIn('user_id', $teamIds)->exists();
+                if (!$allowed) {
+                    return $this->error('You do not have access to this asset\'s assignments.', 403);
+                }
+            } elseif ($user->hasPermission('asset.view.own')) {
+                $allowed = $asset->assignments()->where('user_id', $user->id)->exists();
+                if (!$allowed) {
+                    return $this->error('You do not have access to this asset\'s assignments.', 403);
+                }
+            } else {
+                return $this->error('Forbidden', 403);
+            }
+        }
+
+        $assignments = $asset->assignments()
+            ->with(['user:id,first_name,last_name,email', 'assigner:id,first_name,last_name,email'])
+            ->orderByDesc('created_at')
+            ->paginate(15);
+
+        $data = $assignments->through(fn($a) => [
+            'id'              => $a->id,
+            'assigned_at'     => $a->created_at?->toIso8601String(),
+            'returned_at'     => $a->returned_at,
+            'return_deadline' => $a->return_deadline,
+            'notes'           => $a->notes,
+            'is_active'       => $a->returned_at === null,
+            'assigned_to'     => $a->relationLoaded('user') && $a->user ? [
+                'id'        => $a->user->id,
+                'full_name' => "{$a->user->first_name} {$a->user->last_name}",
+                'email'     => $a->user->email,
+            ] : null,
+            'assigned_by'     => $a->relationLoaded('assigner') && $a->assigner ? [
+                'id'        => $a->assigner->id,
+                'full_name' => "{$a->assigner->first_name} {$a->assigner->last_name}",
+            ] : null,
+        ]);
+
+        return $this->success($data->response()->getData(true));
     }
 }

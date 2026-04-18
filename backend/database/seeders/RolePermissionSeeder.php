@@ -22,7 +22,7 @@ class RolePermissionSeeder extends Seeder
                     'user.view.permissions',
                 ],
                 'employee' => [
-                    'asset.view.own', 'asset.history.view.own', 'report.view.own', 'asset.request.return'
+                    'asset.view.own', 'asset.history.view.own', 'report.view.own'
                 ],
                 'auditor' => [
                     'asset.view.own', 'asset.history.view', 'user.view', 'department.view', 

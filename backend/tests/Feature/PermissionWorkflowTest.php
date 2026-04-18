@@ -94,6 +94,9 @@ class PermissionWorkflowTest extends TestCase
         $response->assertStatus(200);
         $this->assertContains('asset.view', $response->json('data.effective_permissions'));
 
+        // Clear instance cache before next request
+        $this->subject->clearPermissionCache();
+
         // ── STEP 3: Subject retries → success ─────────────────────────────
         $this->actingAs($this->subject)
             ->getJson('/api/assets')
@@ -107,6 +110,9 @@ class PermissionWorkflowTest extends TestCase
 
         $revoke->assertStatus(200);
         $this->assertNotContains('asset.view', $revoke->json('data.effective_permissions'));
+
+        // Clear instance cache before next request
+        $this->subject->clearPermissionCache();
 
         // ── STEP 5: Subject retries → denied again ─────────────────────────
         $this->actingAs($this->subject)
