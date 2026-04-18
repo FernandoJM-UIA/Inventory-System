@@ -6,6 +6,8 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateUserRequest extends FormRequest
 {
+    use \App\Traits\RejectsUnknownFields;
+
     public function authorize(): bool
     {
         return true;

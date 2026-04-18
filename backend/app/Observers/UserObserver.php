@@ -46,7 +46,6 @@ class UserObserver
                 'action' => 'status_changed',
                 'notes' => 'Status changed from \'assigned\' to \'available\'. Auto-returned: User soft-deleted.',
                 'created_at' => now(),
-                'updated_at' => now(),
             ], $assetIds);
             
             \App\Models\AssetHistoryLog::insert($logs);

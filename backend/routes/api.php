@@ -10,8 +10,10 @@ use App\Http\Controllers\Api\UserPermissionController;
 Route::post('/login', [AuthController::class, 'login']);
 
 Route::middleware('auth:sanctum')->group(function () {
-    Route::post('/logout', [AuthController::class, 'logout']);
-    Route::get('/me',      [AuthController::class, 'me']);
+    Route::prefix('auth')->group(function () {
+        Route::post('/logout', [AuthController::class, 'logout']);
+        Route::get('/me',      [AuthController::class, 'me']);
+    });
     
     // Legacy fallback for compatibility
     Route::get('/user', function (Request $request) {
@@ -40,7 +42,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/users/{user}',     [UserController::class, 'destroy'])->middleware('permission:user.delete');
     
     // ── User Assets ───────────────────────────────────────────────────────
-    Route::get('/users/{user}/assets', [UserController::class, 'assets'])->middleware('permission:user.view|user.view.team');
+    // ── User Assignments (Backwards compatible alias) ────────────────────
+    Route::get('/users/{user}/assignments', [UserController::class, 'assets'])->middleware('permission:user.view|user.view.team|user.view.own');
+    Route::get('/users/{user}/assets',      [UserController::class, 'assets'])->middleware('permission:user.view|user.view.team|user.view.own');
 
     // ── User Permission Endpoints ─────────────────────────────────────────
     Route::get('/users/{user}/permissions',    [UserPermissionController::class, 'show']  )->middleware('permission:user.view.permissions|user.view.team|user.view');

@@ -6,6 +6,8 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class RevokePermissionRequest extends FormRequest
 {
+    use \App\Traits\RejectsUnknownFields;
+
     public function authorize(): bool { return true; }
 
     public function rules(): array

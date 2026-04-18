@@ -19,15 +19,15 @@ class RolePermissionSeeder extends Seeder
                     'category.view', 'unit.view', 'location.view', 'level.view',
                     'building.view', 'department.view', 'user.view.team',
                     'user.update.team', 'user.permission.override.team', 'report.view.team',
-                    'user.view.permissions',
+                    'user.view.permissions', 'user.view.own'
                 ],
                 'employee' => [
-                    'asset.view.own', 'asset.history.view.own', 'report.view.own'
+                    'asset.view.own', 'asset.history.view.own', 'report.view.own', 'user.view.own'
                 ],
                 'auditor' => [
                     'asset.view.own', 'asset.history.view', 'user.view', 'department.view', 
                     'building.view', 'level.view', 'location.view', 'category.view', 
-                    'unit.view', 'report.view'
+                    'unit.view', 'report.view', 'user.view.own'
                 ]
             ];
             

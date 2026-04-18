@@ -20,6 +20,8 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class GrantPermissionRequest extends FormRequest
 {
+    use \App\Traits\RejectsUnknownFields;
+
     public function authorize(): bool { return true; }
 
     public function rules(): array

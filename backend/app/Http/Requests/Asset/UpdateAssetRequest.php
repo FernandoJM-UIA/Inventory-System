@@ -6,9 +6,23 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateAssetRequest extends FormRequest
 {
+    use \App\Traits\RejectsUnknownFields;
+
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation()
+    {
+        if ($this->has('status')) {
+            throw new \Illuminate\Http\Exceptions\HttpResponseException(
+                response()->json([
+                    'success' => false,
+                    'message' => 'Status must be updated via /api/assets/{id}/status endpoint.'
+                ], 422)
+            );
+        }
     }
 
     public function rules(): array

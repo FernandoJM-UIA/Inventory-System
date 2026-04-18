@@ -94,6 +94,16 @@ class UserController extends Controller
             $data['password'] = Hash::make($data['password']);
 
             $user = User::create($data);
+
+            // ── Role Assignment ──────────────────────────────────────────────
+            // Default to 'employee' if no role is provided
+            $roleName = strtolower($data['role'] ?? 'employee');
+            $role = \App\Models\Role::where('name', $roleName)->first();
+            
+            if ($role) {
+                $user->roles()->attach($role->id);
+            }
+
             $user->load(['department', 'manager', 'roles']);
 
             return $this->success(new UserResource($user), 'User created successfully', 201);

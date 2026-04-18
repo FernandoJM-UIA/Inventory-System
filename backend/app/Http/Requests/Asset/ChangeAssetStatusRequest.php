@@ -18,6 +18,8 @@ use Illuminate\Validation\Rule;
  */
 class ChangeAssetStatusRequest extends FormRequest
 {
+    use \App\Traits\RejectsUnknownFields;
+
     public function authorize(): bool { return true; }
 
     public function rules(): array
