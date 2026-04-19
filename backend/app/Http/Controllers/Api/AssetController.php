@@ -225,6 +225,11 @@ class AssetController extends Controller
             return $this->error($e->getMessage(), 403);
         } catch (\InvalidArgumentException $e) {
             return $this->error($e->getMessage(), 422);
+        } catch (\Illuminate\Database\QueryException $e) {
+            if ($e->getCode() === '23505') { // Postgres Unique Violation
+                return $this->error('Concurrency Conflict: This asset already has an active assignment.', 409);
+            }
+            return $this->error('Database error occurred.', 500);
         } catch (\Exception $e) {
             return $this->error($e->getMessage(), 400);
         }

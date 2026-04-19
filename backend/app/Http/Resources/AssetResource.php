@@ -21,7 +21,7 @@ class AssetResource extends JsonResource
             'uia_number' => $this->uia_number,
             'image_url' => $this->image_url,
             'status' => $this->status,
-            'note' => $this->note,
+            'notes' => $this->notes,
             'category' => $this->whenLoaded('category', function () {
                 return ['id' => $this->category->id, 'name' => $this->category->name];
             }),
@@ -60,30 +60,32 @@ class AssetResource extends JsonResource
         ];
 
         // ── Phase 3.1: Frontend mapping helpers ─────────────────────────
+        // These are ALWAYS present to ensure contract stability
+        $activeAssignment = null;
         if ($this->relationLoaded('assignments')) {
             $activeAssignment = $this->assignments->firstWhere('returned_at', null);
-            
-            if ($activeAssignment) {
-                $base['current_assignment'] = [
-                    'id'              => $activeAssignment->id,
-                    'notes'           => $activeAssignment->notes,
-                    'return_deadline' => $activeAssignment->return_deadline,
-                    'assigned_at'     => $activeAssignment->created_at?->toIso8601String(),
-                ];
+        }
 
-                if ($activeAssignment->relationLoaded('user') && $activeAssignment->user) {
-                    $base['assigned_to_user'] = [
-                        'id'        => $activeAssignment->user->id,
-                        'email'     => $activeAssignment->user->email,
-                        'full_name' => "{$activeAssignment->user->first_name} {$activeAssignment->user->last_name}",
-                    ];
-                } else {
-                    $base['assigned_to_user'] = null;
-                }
+        if ($activeAssignment) {
+            $base['current_assignment'] = [
+                'id'              => $activeAssignment->id,
+                'notes'           => $activeAssignment->notes,
+                'return_deadline' => $activeAssignment->return_deadline,
+                'assigned_at'     => $activeAssignment->created_at?->toIso8601String(),
+            ];
+
+            if ($activeAssignment->relationLoaded('user') && $activeAssignment->user) {
+                $base['assigned_to_user'] = [
+                    'id'        => $activeAssignment->user->id,
+                    'email'     => $activeAssignment->user->email,
+                    'full_name' => "{$activeAssignment->user->first_name} {$activeAssignment->user->last_name}",
+                ];
             } else {
-                $base['current_assignment'] = null;
                 $base['assigned_to_user'] = null;
             }
+        } else {
+            $base['current_assignment'] = null;
+            $base['assigned_to_user'] = null;
         }
 
         return $base;

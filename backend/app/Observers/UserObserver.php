@@ -28,27 +28,37 @@ class UserObserver
             // 2. Extract asset IDs before we modify the assignments
             $assetIds = $activeAssignments->pluck('asset_id')->toArray();
 
-            // 3. Close the assignments
-            AssetAssignment::whereIn('id', $activeAssignments->pluck('id'))
-                ->update([
+            // 3. Close the assignments and Update assets
+            // Note: We use a loop to ensure we can log history with metadata correctly
+            foreach ($activeAssignments as $assignment) {
+                $asset = $assignment->asset;
+                if (!$asset) continue;
+
+                $previousStatus = $asset->status;
+                $newStatus = 'available';
+
+                // Update Assignment
+                $assignment->update([
                     'returned_at' => now(),
-                    'notes'       => DB::raw("COALESCE(notes, '') || ' | Auto-returned: User deleted'"),
+                    'notes' => ($assignment->notes ? $assignment->notes . ' | ' : '') . 'Auto-returned: User soft-deleted',
                 ]);
 
-            // 4. Reset asset status to available
-            Asset::whereIn('id', $assetIds)->update(['status' => 'available']);
-            
-            // 5. Append history log
-            $logs = array_map(fn($id) => [
-                'id' => \Illuminate\Support\Str::uuid()->toString(),
-                'asset_id' => $id,
-                'performed_by' => $user->id, // Represent the user who triggered it (or system)
-                'action' => 'status_changed',
-                'notes' => 'Status changed from \'assigned\' to \'available\'. Auto-returned: User soft-deleted.',
-                'created_at' => now(),
-            ], $assetIds);
-            
-            \App\Models\AssetHistoryLog::insert($logs);
+                // Update Asset
+                $asset->update(['status' => $newStatus]);
+
+                // Log History (Standard Format)
+                \App\Models\AssetHistoryLog::create([
+                    'asset_id' => $asset->id,
+                    'performed_by' => null, // System action
+                    'action' => 'status_changed',
+                    'notes' => "Status changed from '{$previousStatus}' to '{$newStatus}'. Auto-returned: User soft-deleted. | " . json_encode([
+                        'previous_status' => $previousStatus,
+                        'new_status'      => $newStatus,
+                        'assigned_to'     => $user->id,
+                        'notes'           => 'Auto-returned: User soft-deleted',
+                    ]),
+                ]);
+            }
         });
     }
 }

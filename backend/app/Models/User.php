@@ -81,21 +81,21 @@ class User extends Authenticatable
         return $this->hasMany(AssetAssignment::class, 'user_id');
     }
 
-    protected array $permissionCache = [];
+    protected static array $globalPermissionCache = [];
 
     public function clearPermissionCache()
     {
-        $this->permissionCache = [];
+        self::$globalPermissionCache = [];
         $this->unsetRelation('directPermissions');
         $this->unsetRelation('roles');
     }
 
     public function hasPermission($code)
     {
-        $cacheKey = $code;
+        $cacheKey = $this->id . ':' . $code;
 
-        if (array_key_exists($cacheKey, $this->permissionCache)) {
-            return $this->permissionCache[$cacheKey];
+        if (array_key_exists($cacheKey, self::$globalPermissionCache)) {
+            return self::$globalPermissionCache[$cacheKey];
         }
 
         // 1. Check direct overrides (user_permissions)
@@ -112,7 +112,7 @@ class User extends Authenticatable
             ->first();
 
         if ($override) {
-            return $this->permissionCache[$cacheKey] = ($override->pivot->effect === 'allow');
+            return self::$globalPermissionCache[$cacheKey] = ($override->pivot->effect === 'allow');
         }
 
         // 2. Check Role mappings
@@ -122,7 +122,7 @@ class User extends Authenticatable
             })
             ->exists();
 
-        return $this->permissionCache[$cacheKey] = $hasRolePerm;
+        return self::$globalPermissionCache[$cacheKey] = $hasRolePerm;
     }
 
     /**
