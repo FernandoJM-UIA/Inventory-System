@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Http\Requests\Asset\StoreAssetRequest;
 use App\Http\Requests\Asset\UpdateAssetRequest;
 use App\Http\Requests\Asset\ChangeAssetStatusRequest;
+use App\Http\Resources\AssetHistoryResource;
 use App\Http\Resources\AssetResource;
 use App\Services\AssetService;
 use App\Services\UserPermissionService;
@@ -261,19 +262,12 @@ class AssetController extends Controller
         $logs = $asset->historyLogs()
             ->with('user:id,first_name,last_name,email')
             ->orderByDesc('created_at')
-            ->get()
-            ->map(fn ($log) => [
-                'action'       => $log->action,
-                'notes'        => $log->notes,
-                'performed_by' => $log->user ? [
-                    'id'    => $log->user->id,
-                    'name'  => "{$log->user->first_name} {$log->user->last_name}",
-                    'email' => $log->user->email,
-                ] : null,
-                'timestamp'    => $log->created_at,
-            ]);
+            ->get();
 
-        return $this->success($logs, 'Asset history retrieved successfully');
+        return $this->success(
+            AssetHistoryResource::collection($logs), 
+            'Asset history retrieved successfully'
+        );
     }
 
     // ─── GET /api/assets/{asset}/assignments ─────────────────────────────────

@@ -45,16 +45,7 @@ class AssetResource extends JsonResource
                     ] : null,
                 ]);
             }),
-            'history_logs' => $this->whenLoaded('historyLogs', function () {
-                return $this->historyLogs->map(fn ($log) => [
-                    'action'       => $log->action,
-                    'notes'        => $log->notes,
-                    'performed_by' => $log->relationLoaded('user') && $log->user
-                        ? ['id' => $log->user->id, 'email' => $log->user->email]
-                        : null,
-                    'timestamp'    => $log->created_at?->toIso8601String(),
-                ]);
-            }),
+            'history_logs' => AssetHistoryResource::collection($this->whenLoaded('historyLogs')),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
