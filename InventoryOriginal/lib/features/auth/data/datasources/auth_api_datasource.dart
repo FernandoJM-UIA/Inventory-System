@@ -1,0 +1,79 @@
+import 'auth_mock_datasource.dart';
+import '../models/user_model.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/network/api_response_handler.dart';
+
+class AuthApiDataSource implements AuthDataSource {
+  final ApiClient _apiClient;
+
+  AuthApiDataSource(this._apiClient);
+
+  @override
+  Future<Map<String, dynamic>> login(String email, String password) async {
+    final response = await _apiClient.dio.post(
+      '/login',
+      data: {
+        'email': email,
+        'password': password,
+      },
+    );
+
+    return ApiResponseHandler.unwrap(response.data);
+  }
+
+  @override
+  Future<UserModel> getCurrentUser() async {
+    final response = await _apiClient.dio.get('/auth/me');
+    final data = ApiResponseHandler.unwrap(response.data);
+    // data contains full user with effective_permissions
+    // Map backend keys to Flutter model keys if they differ
+    return UserModel.fromJson(_mapBackendUserToFrontend(data));
+  }
+
+  @override
+  Future<void> logout() async {
+    final response = await _apiClient.dio.post('/auth/logout');
+    ApiResponseHandler.unwrap(response.data);
+  }
+
+  /// Helper to map Laravel resource keys to our Flutter model keys
+  Map<String, dynamic> _mapBackendUserToFrontend(Map<String, dynamic> json) {
+    return {
+      'id': json['id'],
+      'email': json['email'],
+      'firstName': json['first_name'],
+      'lastName': json['last_name'],
+      'role': _extractPrimaryRole(json['roles']),
+      'employeeNumber': json['employee_number'],
+      'photoUrl': json['profile_image_url'],
+      'departmentId': json['department_id'],
+      'buildingId': json['building_id'],
+      'levelId': json['level_id'],
+      'isActive': json['is_active'] ?? true,
+      'effectivePermissions': json['effective_permissions'] ?? [],
+    };
+  }
+
+  /// Extracts the primary role name from the backend roles list
+  String _extractPrimaryRole(dynamic rolesData) {
+    if (rolesData is List && rolesData.isNotEmpty) {
+      final firstRole = rolesData.first;
+      if (firstRole is Map) {
+        final name = firstRole['name']?.toString().toLowerCase() ?? 'employee';
+        // Map backend names to frontend enum compatible strings
+        if (name == 'admin' || name == 'employee' || name == 'guest') {
+          return name;
+        }
+        // Handle variations like 'Supervisor' which might map to employee in the current simple enum
+        return 'employee';
+      }
+    }
+    return 'employee';
+  }
+
+  /// Helper to extract token from login response if needed by the caller 
+  /// (Actually we handle it in Repository)
+  String extractToken(Map<String, dynamic> loginData) {
+    return loginData['token'];
+  }
+}

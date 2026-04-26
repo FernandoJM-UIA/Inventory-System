@@ -1,0 +1,138 @@
+import 'dart:developer' as dev;
+import '../../../../core/network/api_client.dart';
+import '../../../../core/network/api_response_handler.dart';
+import '../../domain/entities/asset.dart';
+import '../models/asset_model.dart';
+import '../models/asset_history_log_model.dart';
+import 'asset_datasource.dart';
+
+class AssetApiDataSource implements AssetDataSource {
+  final ApiClient _apiClient;
+
+  AssetApiDataSource(this._apiClient);
+
+  @override
+  Future<List<AssetModel>> getAssets({
+    AssetStatus? status,
+    String? locationId,
+    int? page,
+    String? search,
+  }) async {
+    final response = await _apiClient.dio.get(
+      '/assets',
+      queryParameters: {
+        if (page != null) 'page': page,
+        if (search != null && search.isNotEmpty) 'search': search,
+        if (status != null) 'status': status.name,
+        if (locationId != null && locationId.isNotEmpty) 'location_id': locationId,
+      },
+    );
+
+    final unwrapped = ApiResponseHandler.unwrap(response.data);
+    
+    // Support both paginated (unwrapped['data']) and non-paginated (unwrapped is List) responses
+    List items;
+    if (unwrapped is Map && unwrapped.containsKey('data') && unwrapped['data'] is List) {
+      items = unwrapped['data'];
+    } else if (unwrapped is List) {
+      items = unwrapped;
+    } else {
+      items = [];
+      dev.log('AssetApiDataSource: Unexpected data structure received: $unwrapped');
+    }
+    
+    dev.log('AssetApiDataSource: Fetched ${items.length} items from API');
+    
+    try {
+      return items.map((json) {
+        try {
+          return AssetModel.fromJson(json);
+        } catch (e) {
+          dev.log('AssetApiDataSource: Error parsing asset JSON: $e\nJSON: $json');
+          rethrow;
+        }
+      }).toList();
+    } catch (e) {
+      dev.log('AssetApiDataSource: Batch parsing failed: $e');
+      rethrow;
+    }
+  }
+
+  @override
+  Future<AssetModel> getAssetById(String id) async {
+    final response = await _apiClient.dio.get('/assets/$id');
+    final unwrapped = ApiResponseHandler.unwrap(response.data);
+    return AssetModel.fromJson(unwrapped);
+  }
+
+  @override
+  Future<void> addAsset(AssetModel asset) async {
+    // Note: StoreAssetRequest expects category_id, location_id, etc.
+    // For now we assume the model has valid IDs from somewhere or we skip for listing task.
+    // The task main focus is listing.
+    final response = await _apiClient.dio.post(
+      '/assets',
+      data: asset.toJson(),
+    );
+    ApiResponseHandler.unwrap(response.data);
+  }
+
+  @override
+  Future<void> addAssets(List<AssetModel> assets) async {
+    for (final asset in assets) {
+      await addAsset(asset);
+    }
+  }
+
+  @override
+  Future<void> updateAsset(AssetModel asset) async {
+    final response = await _apiClient.dio.put(
+      '/assets/${asset.id}',
+      data: asset.toJson(),
+    );
+    ApiResponseHandler.unwrap(response.data);
+  }
+
+  @override
+  Future<void> deleteAsset(String id) async {
+    final response = await _apiClient.dio.delete('/assets/$id');
+    ApiResponseHandler.unwrap(response.data);
+  }
+
+  @override
+  Future<void> deleteAssets(List<String> ids) async {
+    for (final id in ids) {
+      await deleteAsset(id);
+    }
+  }
+
+  @override
+  Future<List<AssetHistoryLogModel>> getAssetHistory(String assetId) async {
+    final response = await _apiClient.dio.get('/assets/$assetId/history');
+    final List data = ApiResponseHandler.unwrap(response.data);
+    return data.map((json) => AssetHistoryLogModel.fromJson(json)).toList();
+  }
+
+  @override
+  Future<List<AssetHistoryLogModel>> getHistoryByUserId(String userId) async {
+    // This endpoint might not exist directly, but we can filter assets or call a specific user endpoint
+    // Fallback or implementation depends on backend.
+    return [];
+  }
+
+  @override
+  Future<List<AssetHistoryLogModel>> getRecentHistory({int limit = 5}) async {
+    // For listing task, we can return empty or hit a specific dashboard endpoint if it exists
+    return [];
+  }
+
+  @override
+  Future<void> logHistory(AssetHistoryLogModel log) async {
+    // History logs are usually created automatically by backend services
+  }
+
+  @override
+  Future<void> logHistoryBatch(List<AssetHistoryLogModel> logs) async {
+    // History logs are usually created automatically by backend services
+  }
+}

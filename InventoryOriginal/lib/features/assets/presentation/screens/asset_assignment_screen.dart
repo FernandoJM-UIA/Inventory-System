@@ -1,0 +1,550 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:inventory_ibero/features/user_management/presentation/controllers/user_controller.dart';
+import 'package:inventory_ibero/features/user_management/presentation/providers/user_providers.dart';
+import '../../domain/entities/asset.dart';
+import '../controllers/asset_controller.dart';
+import '../providers/asset_providers.dart';
+import '../../../../core/services/scanner_service.dart';
+
+class AssetAssignmentScreen extends ConsumerStatefulWidget {
+  const AssetAssignmentScreen({super.key});
+
+  @override
+  ConsumerState<AssetAssignmentScreen> createState() => _AssetAssignmentScreenState();
+}
+
+class _AssetAssignmentScreenState extends ConsumerState<AssetAssignmentScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final Set<String> _selectedAssetIds = {};
+  String? _selectedUserId;
+  DateTime? _deadlineDate;
+  final _notesController = TextEditingController();
+  bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(userControllerProvider.notifier).loadUsers();
+      ref.read(assetControllerProvider.notifier).loadAssets();
+    });
+  }
+
+  @override
+  void dispose() {
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _selectDate(BuildContext context) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now().add(const Duration(days: 7)),
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: Color(0xFFE53935),
+              onPrimary: Colors.white,
+              onSurface: Colors.black,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null && picked != _deadlineDate) {
+      setState(() {
+        _deadlineDate = picked;
+      });
+    }
+  }
+
+  Future<void> _scanAsset() async {
+    final code = await ScannerService().scanBarcode(context);
+    if (code == null) return;
+
+    final assetState = ref.read(assetControllerProvider);
+    if (assetState is! AssetLoaded) return;
+
+    try {
+      final asset = assetState.assets.firstWhere(
+        (a) => a.id == code || a.serialNumber == code || a.uiaNumber == code,
+      );
+
+      if (asset.status != AssetStatus.available) {
+        if (mounted) {
+          _showToast('Asset is not available: ${asset.status.toString().split('.').last}', isError: true);
+        }
+        return;
+      }
+
+      setState(() {
+        _selectedAssetIds.add(asset.id);
+      });
+      if (mounted) {
+        _showToast('Added ${asset.name}', isSuccess: true);
+      }
+    } catch (e) {
+      if (mounted) {
+        _showToast('Asset not found: $code', isError: true);
+      }
+    }
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    if (_selectedAssetIds.isEmpty) {
+      if (mounted) {
+        _showToast('Please select at least one asset', isError: true);
+      }
+      return;
+    }
+    if (_selectedUserId == null) {
+      if (mounted) {
+        _showToast('Please select a user', isError: true);
+      }
+      return;
+    }
+
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    try {
+      // 1. Assign Assets (Updates Asset Status & History)
+      await ref.read(assetControllerProvider.notifier).batchAssignAssets(
+            _selectedAssetIds.toList(),
+            _selectedUserId!,
+            _deadlineDate,
+            _notesController.text,
+          );
+
+      if (mounted) {
+        _showToast('Assets assigned successfully', isSuccess: true);
+        setState(() {
+          _selectedAssetIds.clear();
+          _selectedUserId = null;
+          _deadlineDate = null;
+          _notesController.clear();
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        _showToast('Error: $e', isError: true);
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
+  }
+
+  void _showToast(String message, {bool isSuccess = false, bool isError = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Icon(
+              isSuccess ? Icons.check_circle : (isError ? Icons.error : Icons.info),
+              color: Colors.white,
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Text(message)),
+          ],
+        ),
+        backgroundColor: isSuccess
+            ? Colors.green
+            : (isError ? const Color(0xFFE53935) : Colors.black87),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        margin: const EdgeInsets.all(16),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final assetState = ref.watch(assetControllerProvider);
+    final userState = ref.watch(userControllerProvider);
+
+    return Scaffold(
+      backgroundColor: Colors.grey[50],
+      appBar: AppBar(
+        title: const Text(
+          'Assign Assets',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        centerTitle: true,
+        backgroundColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        automaticallyImplyLeading: false,
+      ),
+      body: Form(
+        key: _formKey,
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // User Selection Card
+                    _buildSectionTitle('Select User'),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.05),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: userState is UserLoaded
+                          ? InputDecorator(
+                              decoration: InputDecoration(
+                                border: InputBorder.none,
+                                prefixIcon: Container(
+                                  margin: const EdgeInsets.only(right: 12),
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: Colors.blue.withValues(alpha: 0.1),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(Icons.person, color: Colors.blue),
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                              ),
+                              child: DropdownButtonHideUnderline(
+                                child: DropdownButton<String>(
+                                  value: _selectedUserId,
+                                  isExpanded: true,
+                                  hint: const Text('Choose a user...'),
+                                  items: userState.users.map((u) {
+                                    return DropdownMenuItem(
+                                      value: u.id,
+                                      child: Text(
+                                        '${u.firstName} ${u.lastName}',
+                                        style: const TextStyle(fontWeight: FontWeight.w500),
+                                      ),
+                                    );
+                                  }).toList(),
+                                  onChanged: (val) => setState(() => _selectedUserId = val),
+                                  icon: const Icon(Icons.keyboard_arrow_down),
+                                ),
+                              ),
+                            )
+                          : userState is UserLoading
+                              ? const Center(child: CircularProgressIndicator())
+                              : const Text('Error loading users'),
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Asset Selection Card
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _buildSectionTitle('Select Assets'),
+                        TextButton.icon(
+                          onPressed: _scanAsset,
+                          icon: const Icon(Icons.qr_code_scanner, size: 18),
+                          label: const Text('Scan to Add'),
+                          style: TextButton.styleFrom(foregroundColor: const Color(0xFFE53935)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.05),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        children: [
+                          if (assetState is AssetLoading)
+                            const Padding(
+                              padding: EdgeInsets.all(32.0),
+                              child: Center(child: CircularProgressIndicator()),
+                            )
+                          else if (assetState is AssetLoaded)
+                            Builder(
+                              builder: (context) {
+                                final availableAssets = assetState.assets
+                                    .where((a) => a.status == AssetStatus.available)
+                                    .toList();
+
+                                if (availableAssets.isEmpty) {
+                                  return const Padding(
+                                    padding: EdgeInsets.all(32.0),
+                                    child: Center(child: Text('No available assets found.')),
+                                  );
+                                }
+
+                                return ListView.separated(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  itemCount: availableAssets.length,
+                                  separatorBuilder: (context, index) => const Divider(height: 1),
+                                  itemBuilder: (context, index) {
+                                    final asset = availableAssets[index];
+                                    final isSelected = _selectedAssetIds.contains(asset.id);
+                                    return CheckboxListTile(
+                                      value: isSelected,
+                                      activeColor: const Color(0xFFE53935),
+                                      contentPadding: const EdgeInsets.symmetric(
+                                          horizontal: 16, vertical: 8),
+                                      onChanged: (val) {
+                                        setState(() {
+                                          if (val == true) {
+                                            _selectedAssetIds.add(asset.id);
+                                          } else {
+                                            _selectedAssetIds.remove(asset.id);
+                                          }
+                                        });
+                                      },
+                                      title: Text(
+                                        asset.name,
+                                        style: const TextStyle(fontWeight: FontWeight.w600),
+                                      ),
+                                      subtitle: Padding(
+                                        padding: const EdgeInsets.only(top: 4),
+                                        child: Row(
+                                          children: [
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                  horizontal: 6, vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: Colors.grey[100],
+                                                borderRadius: BorderRadius.circular(4),
+                                              ),
+                                              child: Text(
+                                                asset.uiaNumber,
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  color: Colors.grey[600],
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              'Available',
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color: Colors.green[600],
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      secondary: Container(
+                                        width: 48,
+                                        height: 48,
+                                        decoration: BoxDecoration(
+                                          color: Colors.grey[100],
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(8),
+                                          child: asset.imageUrl.isNotEmpty
+                                              ? (asset.imageUrl.startsWith('http')
+                                                  ? Image.network(
+                                                      asset.imageUrl,
+                                                      fit: BoxFit.cover,
+                                                      errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported, color: Colors.grey),
+                                                    )
+                                                  : Image.file(
+                                                      File(asset.imageUrl),
+                                                      fit: BoxFit.cover,
+                                                      errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported, color: Colors.grey),
+                                                    ))
+                                              : const Icon(Icons.inventory_2, color: Colors.grey),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                );
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Details Card
+                    _buildSectionTitle('Assignment Details'),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.05),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        children: [
+                          InkWell(
+                            onTap: () => _selectDate(context),
+                            child: InputDecorator(
+                              decoration: InputDecoration(
+                                labelText: 'Return Deadline',
+                                prefixIcon: const Icon(Icons.calendar_today_outlined),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(color: Colors.grey[300]!),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(color: Colors.grey[300]!),
+                                ),
+                              ),
+                              child: Text(
+                                _deadlineDate != null
+                                    ? DateFormat('MMM d, yyyy').format(_deadlineDate!)
+                                    : 'Select Date (Optional)',
+                                style: TextStyle(
+                                  color: _deadlineDate != null ? Colors.black87 : Colors.grey[600],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _notesController,
+                            decoration: InputDecoration(
+                              labelText: 'Notes',
+                              prefixIcon: const Icon(Icons.notes_outlined),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(color: Colors.grey[300]!),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(color: Colors.grey[300]!),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(color: Color(0xFFE53935), width: 2),
+                              ),
+                            ),
+                            maxLines: 3,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 100), // Space for bottom bar
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottomSheet: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 10,
+              offset: const Offset(0, -5),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          child: Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  onPressed: () {
+                    setState(() {
+                      _selectedAssetIds.clear();
+                      _selectedUserId = null;
+                      _deadlineDate = null;
+                      _notesController.clear();
+                    });
+                  },
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.grey[600],
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                  ),
+                  child: const Text('Cancel'),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                flex: 2,
+                child: FilledButton(
+                  onPressed: _isSubmitting ? null : _submit,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFE53935),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                        )
+                      : Text(
+                          'Assign ${_selectedAssetIds.length} Assets',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.bold,
+          color: Colors.grey[700],
+          letterSpacing: 0.5,
+        ),
+      ),
+    );
+  }
+}

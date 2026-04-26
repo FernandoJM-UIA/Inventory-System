@@ -1,0 +1,65 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../domain/entities/asset_category.dart';
+import '../../domain/repositories/asset_category_repository.dart';
+import '../../data/repositories/asset_category_repository_impl.dart';
+
+// Datasource Provider
+final assetCategoryDatasourceProvider = Provider<AssetCategoryDatasource>((ref) {
+  return AssetCategoryInMemoryDatasource();
+});
+
+// Repository Provider
+final assetCategoryRepositoryProvider = Provider<AssetCategoryRepository>((ref) {
+  final datasource = ref.watch(assetCategoryDatasourceProvider);
+  return AssetCategoryRepositoryImpl(datasource);
+});
+
+// Controller (StateNotifier)
+class AssetCategoryListController extends StateNotifier<AsyncValue<List<AssetCategory>>> {
+  final AssetCategoryRepository _repository;
+
+  AssetCategoryListController(this._repository) : super(const AsyncValue.loading()) {
+    loadCategories();
+  }
+
+  Future<void> loadCategories() async {
+    try {
+      state = const AsyncValue.loading();
+      final categories = await _repository.getCategories();
+      state = AsyncValue.data(categories);
+    } catch (e, stack) {
+      state = AsyncValue.error(e, stack);
+    }
+  }
+
+  Future<void> saveCategory(AssetCategory category) async {
+    try {
+      if (category.id.isEmpty) {
+        // Create (conceptually, though ID handles edit/new in our mock logic usually)
+        await _repository.createCategory(category);
+      } else {
+        await _repository.updateCategory(category);
+      }
+      await loadCategories();
+    } catch (e) {
+      await loadCategories();
+      rethrow;
+    }
+  }
+
+  Future<void> deleteCategory(String id) async {
+    try {
+      await _repository.deleteCategory(id);
+      await loadCategories();
+    } catch (e) {
+      await loadCategories();
+      rethrow;
+    }
+  }
+}
+
+// Controller Provider
+final assetCategoryListControllerProvider = StateNotifierProvider.autoDispose<AssetCategoryListController, AsyncValue<List<AssetCategory>>>((ref) {
+  final repository = ref.watch(assetCategoryRepositoryProvider);
+  return AssetCategoryListController(repository);
+});

@@ -1,0 +1,110 @@
+import '../../domain/entities/asset.dart';
+
+class AssetModel extends Asset {
+  const AssetModel({
+    required super.id,
+    required super.name,
+    required super.serialNumber,
+    required super.uiaNumber,
+    required super.sectionId,
+    required super.locationId,
+    required super.unitOfMeasureId,
+    required super.status,
+    super.assignedUserId,
+    super.authorizerName,
+    super.assignedDate,
+    super.deadlineDate,
+    required super.imageUrl,
+    required super.createdAt,
+    super.customNotes,
+  });
+
+  factory AssetModel.fromJson(Map<String, dynamic> json) {
+    return AssetModel(
+      id: json['id'] ?? '',
+      name: json['name'] ?? '',
+      serialNumber: json['serial_number'] ?? '',
+      uiaNumber: json['uia_number'] ?? '',
+      sectionId: json['category'] != null ? json['category']['name'] : '',
+      locationId: json['location'] != null ? json['location']['name'] : '',
+      unitOfMeasureId: json['unit_of_measure'] != null ? json['unit_of_measure']['name'] : '',
+      status: AssetStatus.values.firstWhere(
+        (e) => e.toString().split('.').last == json['status'],
+        orElse: () => AssetStatus.available,
+      ),
+      assignedUserId: json['assigned_to_user'] != null ? json['assigned_to_user']['full_name'] : null,
+      authorizerName: null,
+      assignedDate: json['current_assignment'] != null && json['current_assignment']['assigned_at'] != null
+          ? DateTime.parse(json['current_assignment']['assigned_at'])
+          : null,
+      deadlineDate: json['current_assignment'] != null && json['current_assignment']['return_deadline'] != null
+          ? DateTime.parse(json['current_assignment']['return_deadline'])
+          : null,
+      imageUrl: json['image_url'] ?? '',
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'])
+          : DateTime.now(),
+      customNotes: json['notes'],
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'serialNumber': serialNumber,
+      'uiaNumber': uiaNumber,
+      'sectionId': sectionId,
+      'locationId': locationId,
+      'unitOfMeasureId': unitOfMeasureId,
+      'status': status.toString().split('.').last,
+      'assignedUserId': assignedUserId,
+      'authorizerName': authorizerName,
+      'assignedDate': assignedDate?.toIso8601String(),
+      'deadlineDate': deadlineDate?.toIso8601String(),
+      'imageUrl': imageUrl,
+      'createdAt': createdAt.toIso8601String(),
+      'customNotes': customNotes,
+    };
+  }
+
+  factory AssetModel.fromEntity(Asset entity) {
+    return AssetModel(
+      id: entity.id,
+      name: entity.name,
+      serialNumber: entity.serialNumber,
+      uiaNumber: entity.uiaNumber,
+      sectionId: entity.sectionId,
+      locationId: entity.locationId,
+      unitOfMeasureId: entity.unitOfMeasureId,
+      status: entity.status,
+      assignedUserId: entity.assignedUserId,
+      authorizerName: entity.authorizerName,
+      assignedDate: entity.assignedDate,
+      deadlineDate: entity.deadlineDate,
+      imageUrl: entity.imageUrl,
+      createdAt: entity.createdAt,
+      customNotes: entity.customNotes,
+    );
+  }
+
+  Asset toEntity() {
+    return Asset(
+      id: id,
+      name: name,
+      serialNumber: serialNumber,
+      uiaNumber: uiaNumber,
+      sectionId: sectionId,
+      locationId: locationId,
+      unitOfMeasureId: unitOfMeasureId,
+      status: status,
+      assignedUserId: assignedUserId,
+      authorizerName: authorizerName,
+      assignedDate: assignedDate,
+      deadlineDate: deadlineDate,
+      imageUrl: imageUrl,
+      createdAt: createdAt,
+      customNotes: customNotes,
+    );
+  }
+}
