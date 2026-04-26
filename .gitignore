@@ -1,0 +1,48 @@
+# ── Flutter ───────────────────────────────────────────────────────────────────
+InventoryOriginal/build/
+InventoryOriginal/.dart_tool/
+InventoryOriginal/.flutter-plugins
+InventoryOriginal/.flutter-plugins-dependencies
+InventoryOriginal/.packages
+InventoryOriginal/pubspec.lock        # optional: keep if you commit lock files
+InventoryOriginal/android/.gradle/
+InventoryOriginal/ios/.symlinks/
+InventoryOriginal/ios/Pods/
+
+# ── Backend (Laravel) ─────────────────────────────────────────────────────────
+backend/vendor/
+backend/node_modules/
+backend/public/build/
+backend/public/hot/
+backend/public/storage/
+backend/storage/*.key
+backend/storage/pail/
+backend/.env
+backend/.env.backup
+backend/.env.production
+backend/.phpunit.cache
+backend/auth.json
+
+# ── macOS ─────────────────────────────────────────────────────────────────────
+.DS_Store
+**/.DS_Store
+InventoryOriginal/macos/Pods/
+
+# ── IDE / Editor ──────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+.fleet/
+.nova/
+.zed/
+*.iml
+
+# ── Logs & temp ───────────────────────────────────────────────────────────────
+*.log
+Thumbs.db
+
+# ── Sensitive / keys ──────────────────────────────────────────────────────────
+*.pem
+*.key
+*.p12
+google-services.json
+GoogleService-Info.plist
