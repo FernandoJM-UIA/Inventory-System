@@ -1,13 +1,14 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:inventory_ibero/core/utils/date_formatter.dart';
 import '../../domain/entities/asset.dart';
 import '../../domain/entities/asset_history_log.dart';
 import '../providers/asset_providers.dart';
 import '../controllers/history_controller.dart';
 import 'asset_history_details_screen.dart';
 import 'add_asset_history_screen.dart';
+import 'package:inventory_ibero/features/assets/presentation/utils/history_visual_mapper.dart';
 import 'package:inventory_ibero/features/user_management/presentation/providers/user_providers.dart';
 import 'package:inventory_ibero/features/user_management/presentation/controllers/user_controller.dart';
 import 'package:inventory_ibero/features/auth/domain/entities/user.dart';
@@ -255,7 +256,7 @@ class _TimelineItem extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    DateFormat('MMM d').format(log.timestamp),
+                    DateFormatter.formatShortDate(log.timestamp),
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
@@ -263,7 +264,7 @@ class _TimelineItem extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    DateFormat('yyyy').format(log.timestamp),
+                    DateFormatter.formatYear(log.timestamp),
                     style: TextStyle(
                       fontSize: 12,
                       color: Colors.grey[500],
@@ -271,7 +272,7 @@ class _TimelineItem extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    DateFormat('h:mm a').format(log.timestamp),
+                    DateFormatter.formatTime(log.timestamp),
                     style: TextStyle(
                       fontSize: 11,
                       color: Colors.grey[400],
@@ -297,12 +298,12 @@ class _TimelineItem extends StatelessWidget {
                   color: Colors.white,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: _getActionColor(log.action),
+                    color: _getActionColor(log),
                     width: 3,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: _getActionColor(log.action).withValues(alpha: 0.2),
+                      color: _getActionColor(log).withValues(alpha: 0.2),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),
@@ -345,14 +346,14 @@ class _TimelineItem extends StatelessWidget {
                       Row(
                         children: [
                           Icon(
-                            _getActionIcon(log.action),
+                            _getActionIcon(log),
                             size: 18,
-                            color: _getActionColor(log.action),
+                            color: _getActionColor(log),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              _getActionTitle(log.action),
+                              _getActionTitle(log),
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 15,
@@ -364,15 +365,29 @@ class _TimelineItem extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        log.notes.isNotEmpty ? log.notes : 'No additional notes',
+                        (log.description ?? log.notes).isNotEmpty ? (log.description ?? log.notes) : 'Activity recorded',
                         style: TextStyle(
                           fontSize: 14,
                           color: Colors.grey[600],
                           height: 1.4,
+                          fontWeight: log.description != null ? FontWeight.w500 : null,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
+                      if (log.headerTitle != null && log.notes.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          log.notes,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey[500],
+                            fontStyle: FontStyle.italic,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       Row(
                         children: [
@@ -383,7 +398,7 @@ class _TimelineItem extends StatelessWidget {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            _getUserName(log.performedByUserId),
+                            _getUserName(log.performedByUserId, log.authorName),
                             style: TextStyle(
                               fontSize: 12,
                               color: Colors.grey[500],
@@ -413,42 +428,18 @@ class _TimelineItem extends StatelessWidget {
     );
   }
 
-  Color _getActionColor(AssetAction action) {
-    switch (action) {
-      case AssetAction.created:
-        return Colors.green;
-      case AssetAction.assigned:
-        return Colors.blue;
-      case AssetAction.returned:
-        return Colors.orange;
-      case AssetAction.maintenance:
-        return const Color(0xFFE53935);
-      case AssetAction.audit:
-        return Colors.purple;
-      case AssetAction.updated:
-        return Colors.teal;
-    }
+  Color _getActionColor(AssetHistoryLog log) {
+    return HistoryVisualMapper.getColor(log);
   }
 
-  IconData _getActionIcon(AssetAction action) {
-    switch (action) {
-      case AssetAction.created:
-        return Icons.add_circle_outline;
-      case AssetAction.assigned:
-        return Icons.person_add_outlined;
-      case AssetAction.returned:
-        return Icons.assignment_return_outlined;
-      case AssetAction.maintenance:
-        return Icons.build_circle_outlined;
-      case AssetAction.audit:
-        return Icons.fact_check_outlined;
-      case AssetAction.updated:
-        return Icons.edit_outlined;
-    }
+  IconData _getActionIcon(AssetHistoryLog log) {
+    return HistoryVisualMapper.getIcon(log);
   }
 
-  String _getActionTitle(AssetAction action) {
-    switch (action) {
+  String _getActionTitle(AssetHistoryLog log) {
+    if (log.headerTitle != null) return log.headerTitle!;
+    
+    switch (log.action) {
       case AssetAction.created:
         return 'Asset Created';
       case AssetAction.assigned:
@@ -465,7 +456,8 @@ class _TimelineItem extends StatelessWidget {
     }
   }
 
-  String _getUserName(String userId) {
+  String _getUserName(String userId, String? authorName) {
+    if (authorName != null && authorName.isNotEmpty) return authorName;
     final user = users.where((u) => u.id == userId).firstOrNull;
     return user != null ? '${user.firstName} ${user.lastName}' : userId;
   }

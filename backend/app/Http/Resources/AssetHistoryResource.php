@@ -15,39 +15,41 @@ class AssetHistoryResource extends JsonResource
     public function toArray(Request $request): array
     {
         $rawNotes = $this->notes ?? '';
-        $description = $rawNotes;
+        $description = '';
         $metadata = null;
-        $userNotes = null;
+        $userNotes = '';
 
-        // Pattern logic: "Action Description | {json_metadata} | Optional User Comment"
+        // Parsing pattern: "Action Description | {json_metadata} | Optional User Comment"
         $parts = explode(' | ', $rawNotes);
         
         if (count($parts) >= 2) {
-            $description = trim($parts[0]);
             $jsonPart = trim($parts[1]);
-
             $decoded = json_decode($jsonPart, true);
             if (json_last_error() === JSON_ERROR_NONE) {
                 $metadata = $decoded;
             }
 
-            // Capture optional user notes if they follow the second pipe
             if (count($parts) >= 3) {
                 $userNotes = trim($parts[2]);
             }
+        } else {
+            // Fallback for logs without the pipe format
+            $userNotes = $rawNotes;
         }
 
-        // Resolve Title and Description if action matches patterns
-        $resolver = $this->resolveUIStrings($this->action, $metadata);
+        // Resolve Type, Title and Description
+        $ui = $this->resolveUISemantics($this->action, $metadata);
 
         return [
             'id'           => $this->id,
-            'action'       => $this->action,
-            'title'        => $resolver['title'],
-            'description'  => $resolver['description'] ?: $description, // Use resolved description or fallback to parsed text
-            'notes'        => $userNotes, // Meaningful user notes (stripped of system metadata junk)
-            'raw_notes'    => $rawNotes,  // Preserve legacy field just in case
+            'action'       => $this->action, // Original raw action
+            'type'         => $ui['type'],
+            'title'        => $ui['title'],
+            'description'  => $ui['description'],
+            'notes'        => $userNotes, // Pure user input
+            'assigned_to'  => $this->resolveAssignedTo($metadata),
             'metadata'     => $metadata,
+            'raw_notes'    => $rawNotes,
             'performed_by' => $this->relationLoaded('user') && $this->user ? [
                 'id'        => $this->user->id,
                 'full_name' => "{$this->user->first_name} {$this->user->last_name}",
@@ -58,61 +60,101 @@ class AssetHistoryResource extends JsonResource
     }
 
     /**
-     * Resolve Title and Description for UI
+     * Map raw actions to UI-friendly types, titles and descriptions
      */
-    private function resolveUIStrings(string $action, ?array $metadata): array
+    private function resolveUISemantics(string $action, ?array $metadata): array
     {
         switch ($action) {
             case 'status_changed':
-                $old = $metadata['old_status'] ?? 'unknown';
-                $new = $metadata['new_status'] ?? 'unknown';
+                $newStatus = $metadata['new_status'] ?? 'unknown';
+                $oldStatus = $metadata['old_status'] ?? null;
+                
+                $description = $oldStatus 
+                    ? "Changed from " . ucfirst($oldStatus) . " to " . ucfirst($newStatus)
+                    : "Status updated to " . ucfirst($newStatus);
+
                 return [
-                    'title'       => "Status Updated to " . ucfirst($new),
-                    'description' => "Changed from " . ucfirst($old) . " to " . ucfirst($new),
+                    'type'        => 'status',
+                    'title'       => ucfirst($newStatus),
+                    'description' => $description,
                 ];
 
             case 'assigned':
-                $userName = $metadata['assigned_to_name'] ?? 'someone';
+                $targetName = $this->getTargetUserName($metadata);
                 return [
-                    'title'       => "Assigned to {$userName}",
-                    'description' => "Asset assignment created",
+                    'type'        => 'assignment',
+                    'title'       => 'Assigned',
+                    'description' => "Assigned to {$targetName}",
                 ];
 
             case 'returned':
                 return [
-                    'title'       => "Asset Returned",
-                    'description' => "Returned to inventory by user",
-                ];
-
-            case 'created':
-                return [
-                    'title'       => "Asset Registered",
-                    'description' => "Initial entry in the inventory system",
-                ];
-
-            case 'maintenance':
-                return [
-                    'title'       => "Maintenance Order",
-                    'description' => "Asset sent for technical evaluation",
+                    'type'        => 'assignment',
+                    'title'       => 'Available',
+                    'description' => 'Asset returned to stock',
                 ];
 
             case 'updated':
                 return [
-                    'title'       => "Asset Details Modified",
-                    'description' => "Inventory information was updated",
+                    'type'        => 'update',
+                    'title'       => 'Asset Updated',
+                    'description' => 'Inventory details modified',
                 ];
 
-            case 'deleted':
+            case 'created':
                 return [
-                    'title'       => "Asset Retired",
-                    'description' => "Asset removed from active registry",
+                    'type'        => 'creation',
+                    'title'       => 'Created',
+                    'description' => 'Registered into inventory',
+                ];
+
+            case 'maintenance':
+                return [
+                    'type'        => 'status',
+                    'title'       => 'Maintenance',
+                    'description' => 'Sent for technical service',
                 ];
 
             default:
                 return [
+                    'type'        => 'other',
                     'title'       => ucfirst(str_replace('_', ' ', $action)),
                     'description' => null,
                 ];
         }
+    }
+
+    /**
+     * Resolve the user assigned in this log
+     */
+    private function resolveAssignedTo(?array $metadata): ?array
+    {
+        if ($this->relationLoaded('targetUser') && $this->targetUser) {
+            return [
+                'id'        => $this->targetUser->id,
+                'full_name' => "{$this->targetUser->first_name} {$this->targetUser->last_name}",
+            ];
+        }
+
+        if (isset($metadata['assigned_to_id'])) {
+            return [
+                'id'        => $metadata['assigned_to_id'],
+                'full_name' => $metadata['assigned_to_name'] ?? 'Unknown User',
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * Helper to get target user name from relation or metadata
+     */
+    private function getTargetUserName(?array $metadata): string
+    {
+        if ($this->relationLoaded('targetUser') && $this->targetUser) {
+            return "{$this->targetUser->first_name} {$this->targetUser->last_name}";
+        }
+        
+        return $metadata['assigned_to_name'] ?? 'User';
     }
 }

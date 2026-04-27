@@ -9,9 +9,18 @@ class AssetHistoryLogModel extends AssetHistoryLog {
     super.targetUserId,
     required super.timestamp,
     required super.notes,
+    super.headerTitle,
+    super.description,
+    super.authorName,
+    super.type,
+    super.metadata,
   });
 
   factory AssetHistoryLogModel.fromJson(Map<String, dynamic> json) {
+    final String author = json['performed_by'] != null 
+        ? json['performed_by']['full_name'] ?? json['performed_by']['name'] ?? ''
+        : '';
+
     return AssetHistoryLogModel(
       id: json['id']?.toString() ?? '',
       assetId: json['asset_id']?.toString() ?? '', 
@@ -20,13 +29,18 @@ class AssetHistoryLogModel extends AssetHistoryLog {
         orElse: () => AssetAction.audit,
       ),
       performedByUserId: json['performed_by'] != null 
-          ? json['performed_by']['name'] ?? '' 
-          : (json['performed_by_user_id'] ?? ''),
-      targetUserId: json['target_user_id'],
+          ? json['performed_by']['id']?.toString() ?? ''
+          : (json['performed_by_user_id']?.toString() ?? ''),
+      targetUserId: json['target_user_id']?.toString() ?? (json['metadata']?['assigned_to_id']?.toString()),
       timestamp: json['timestamp'] != null
           ? DateTime.parse(json['timestamp'])
           : (json['created_at'] != null ? DateTime.parse(json['created_at']) : DateTime.now()),
       notes: json['notes'] ?? '',
+      headerTitle: json['title'],
+      description: json['description'],
+      authorName: author.isNotEmpty ? author : null,
+      type: json['type'],
+      metadata: json['metadata'] is Map<String, dynamic> ? json['metadata'] : null,
     );
   }
 
@@ -39,6 +53,10 @@ class AssetHistoryLogModel extends AssetHistoryLog {
       'targetUserId': targetUserId,
       'timestamp': timestamp.toIso8601String(),
       'notes': notes,
+      'title': headerTitle,
+      'description': description,
+      'type': type,
+      'metadata': metadata,
     };
   }
 
@@ -51,6 +69,11 @@ class AssetHistoryLogModel extends AssetHistoryLog {
       targetUserId: entity.targetUserId,
       timestamp: entity.timestamp,
       notes: entity.notes,
+      headerTitle: entity.headerTitle,
+      description: entity.description,
+      authorName: entity.authorName,
+      type: entity.type,
+      metadata: entity.metadata,
     );
   }
 }

@@ -10,6 +10,11 @@ class AssetHistoryLog extends Equatable {
   final String? targetUserId;
   final DateTime timestamp;
   final String notes;
+  final String? headerTitle;
+  final String? description;
+  final String? authorName;
+  final String? type;
+  final Map<String, dynamic>? metadata;
 
   const AssetHistoryLog({
     required this.id,
@@ -19,6 +24,11 @@ class AssetHistoryLog extends Equatable {
     this.targetUserId,
     required this.timestamp,
     required this.notes,
+    this.headerTitle,
+    this.description,
+    this.authorName,
+    this.type,
+    this.metadata,
   });
 
   @override
@@ -30,5 +40,10 @@ class AssetHistoryLog extends Equatable {
         targetUserId,
         timestamp,
         notes,
+        headerTitle,
+        description,
+        authorName,
+        type,
+        metadata,
       ];
 }

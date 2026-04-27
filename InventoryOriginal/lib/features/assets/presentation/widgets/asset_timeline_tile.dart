@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import '../utils/history_visual_mapper.dart';
+import 'package:inventory_ibero/core/utils/date_formatter.dart';
+import '../../domain/entities/asset.dart';
 import '../../domain/entities/asset_history_log.dart';
-import 'package:intl/intl.dart';
 
 class AssetTimelineTile extends StatelessWidget {
   final AssetHistoryLog log;
@@ -28,14 +30,22 @@ class AssetTimelineTile extends StatelessWidget {
               child: Column(
                 children: [
                   Text(
-                    DateFormat('MMM d').format(log.timestamp),
+                    DateFormatter.formatShortDate(log.timestamp),
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
                   ),
                   Text(
-                    DateFormat('yyyy').format(log.timestamp),
+                    DateFormatter.formatYear(log.timestamp),
                     style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    DateFormatter.formatTime(log.timestamp),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontSize: 10,
+                          color: Colors.grey.shade500,
+                        ),
                   ),
                 ],
               ),
@@ -54,7 +64,7 @@ class AssetTimelineTile extends StatelessWidget {
                 width: 12,
                 height: 12,
                 decoration: BoxDecoration(
-                  color: _getActionColor(log.action),
+                  color: _getActionColor(log),
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 2),
                   boxShadow: [
@@ -91,12 +101,12 @@ class AssetTimelineTile extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Icon(_getActionIcon(log.action), size: 16, color: _getActionColor(log.action)),
+                          Icon(_getActionIcon(log), size: 16, color: _getActionColor(log)),
                           const SizedBox(width: 8),
                           Text(
-                            log.action.toString().split('.').last.toUpperCase(),
+                            (log.headerTitle ?? log.action.toString().split('.').last).toUpperCase(),
                             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                  color: _getActionColor(log.action),
+                                  color: _getActionColor(log),
                                   fontWeight: FontWeight.bold,
                                 ),
                           ),
@@ -104,9 +114,21 @@ class AssetTimelineTile extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        log.notes,
-                        style: Theme.of(context).textTheme.bodyMedium,
+                        log.description ?? log.notes,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: log.headerTitle != null ? FontWeight.w500 : null,
+                        ),
                       ),
+                      if (log.headerTitle != null && log.notes.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          log.notes,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontStyle: FontStyle.italic,
+                            color: Colors.grey.shade700,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 8),
                       Row(
                         children: [
@@ -117,7 +139,7 @@ class AssetTimelineTile extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            'By: ${log.performedByUserId}',
+                            'By: ${log.authorName ?? log.performedByUserId}',
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                   color: Colors.grey.shade600,
                                 ),
@@ -135,37 +157,11 @@ class AssetTimelineTile extends StatelessWidget {
     );
   }
 
-  Color _getActionColor(AssetAction action) {
-    switch (action) {
-      case AssetAction.created:
-        return Colors.green;
-      case AssetAction.assigned:
-        return Colors.blue;
-      case AssetAction.returned:
-        return Colors.orange;
-      case AssetAction.maintenance:
-        return Colors.red;
-      case AssetAction.audit:
-        return Colors.purple;
-      case AssetAction.updated:
-        return Colors.teal;
-    }
+  Color _getActionColor(AssetHistoryLog log) {
+    return HistoryVisualMapper.getColor(log);
   }
 
-  IconData _getActionIcon(AssetAction action) {
-    switch (action) {
-      case AssetAction.created:
-        return Icons.add_circle_outline;
-      case AssetAction.assigned:
-        return Icons.person_add_alt_1;
-      case AssetAction.returned:
-        return Icons.assignment_return;
-      case AssetAction.maintenance:
-        return Icons.build;
-      case AssetAction.audit:
-        return Icons.fact_check;
-      case AssetAction.updated:
-        return Icons.edit;
-    }
+  IconData _getActionIcon(AssetHistoryLog log) {
+    return HistoryVisualMapper.getIcon(log);
   }
 }

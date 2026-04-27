@@ -22,4 +22,5 @@ class AssetHistoryLog extends Model
 
     public function asset() { return $this->belongsTo(Asset::class); }
     public function user() { return $this->belongsTo(User::class, 'performed_by'); }
+    public function targetUser() { return $this->belongsTo(User::class, 'target_user'); }
 }
