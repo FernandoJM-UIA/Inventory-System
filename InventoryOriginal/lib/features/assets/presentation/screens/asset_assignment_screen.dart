@@ -2,8 +2,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:inventory_ibero/features/user_management/presentation/controllers/user_controller.dart';
-import 'package:inventory_ibero/features/user_management/presentation/providers/user_providers.dart';
+import 'package:inventory_ibero/features/users/domain/entities/user.dart';
+import 'package:inventory_ibero/features/users/presentation/controllers/user_controller.dart';
+import 'package:inventory_ibero/features/users/presentation/providers/user_providers.dart';
 import '../../domain/entities/asset.dart';
 import '../controllers/asset_controller.dart';
 import '../providers/asset_providers.dart';
@@ -28,7 +29,7 @@ class _AssetAssignmentScreenState extends ConsumerState<AssetAssignmentScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(userControllerProvider.notifier).loadUsers();
+      ref.read(userControllerProvider.notifier).fetchUsers();
       ref.read(assetControllerProvider.notifier).loadAssets();
     });
   }
@@ -215,36 +216,57 @@ class _AssetAssignmentScreenState extends ConsumerState<AssetAssignmentScreen> {
                         ],
                       ),
                       child: userState is UserLoaded
-                          ? InputDecorator(
-                              decoration: InputDecoration(
-                                border: InputBorder.none,
-                                prefixIcon: Container(
-                                  margin: const EdgeInsets.only(right: 12),
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: Colors.blue.withValues(alpha: 0.1),
-                                    shape: BoxShape.circle,
+                          ? GestureDetector(
+                              onTap: () {
+                                showModalBottomSheet(
+                                  context: context,
+                                  isScrollControlled: true,
+                                  backgroundColor: Colors.transparent,
+                                  builder: (context) => Padding(
+                                    padding: EdgeInsets.only(
+                                      bottom: MediaQuery.of(context).viewInsets.bottom,
+                                      top: MediaQuery.of(context).padding.top + 40,
+                                    ),
+                                    child: _UserSelectionModal(
+                                      users: userState.users,
+                                      selectedUserId: _selectedUserId,
+                                      onSelect: (val) => setState(() => _selectedUserId = val),
+                                    ),
                                   ),
-                                  child: const Icon(Icons.person, color: Colors.blue),
+                                );
+                              },
+                              child: InputDecorator(
+                                decoration: InputDecoration(
+                                  border: InputBorder.none,
+                                  prefixIcon: Container(
+                                    margin: const EdgeInsets.only(right: 12),
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color: Colors.blue.withValues(alpha: 0.1),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(Icons.person, color: Colors.blue),
+                                  ),
+                                  contentPadding: const EdgeInsets.symmetric(vertical: 4),
                                 ),
-                                contentPadding: const EdgeInsets.symmetric(vertical: 4),
-                              ),
-                              child: DropdownButtonHideUnderline(
-                                child: DropdownButton<String>(
-                                  value: _selectedUserId,
-                                  isExpanded: true,
-                                  hint: const Text('Choose a user...'),
-                                  items: userState.users.map((u) {
-                                    return DropdownMenuItem(
-                                      value: u.id,
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
                                       child: Text(
-                                        '${u.firstName} ${u.lastName}',
-                                        style: const TextStyle(fontWeight: FontWeight.w500),
+                                        _selectedUserId != null
+                                            ? userState.users.firstWhere((u) => u.id == _selectedUserId, orElse: () => userState.users.first).fullName
+                                            : 'Choose a user...',
+                                        style: TextStyle(
+                                          fontWeight: _selectedUserId != null ? FontWeight.w500 : FontWeight.normal,
+                                          color: _selectedUserId != null ? Colors.black87 : Colors.grey[600],
+                                          fontSize: 16,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                    );
-                                  }).toList(),
-                                  onChanged: (val) => setState(() => _selectedUserId = val),
-                                  icon: const Icon(Icons.keyboard_arrow_down),
+                                    ),
+                                    const Icon(Icons.keyboard_arrow_down, color: Colors.grey),
+                                  ],
                                 ),
                               ),
                             )
@@ -548,3 +570,116 @@ class _AssetAssignmentScreenState extends ConsumerState<AssetAssignmentScreen> {
     );
   }
 }
+
+class _UserSelectionModal extends StatefulWidget {
+  final List<User> users;
+  final String? selectedUserId;
+  final ValueChanged<String> onSelect;
+
+  const _UserSelectionModal({
+    required this.users,
+    this.selectedUserId,
+    required this.onSelect,
+  });
+
+  @override
+  State<_UserSelectionModal> createState() => _UserSelectionModalState();
+}
+
+class _UserSelectionModalState extends State<_UserSelectionModal> {
+  final _searchController = TextEditingController();
+  List<User> _filteredUsers = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _filteredUsers = widget.users;
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _filter(String query) {
+    setState(() {
+      if (query.isEmpty) {
+        _filteredUsers = widget.users;
+      } else {
+        final lowerQuery = query.toLowerCase();
+        _filteredUsers = widget.users.where((u) {
+          return u.fullName.toLowerCase().contains(lowerQuery) ||
+                 u.email.toLowerCase().contains(lowerQuery);
+        }).toList();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Select User', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _searchController,
+            decoration: InputDecoration(
+              hintText: 'Search by name or email...',
+              prefixIcon: const Icon(Icons.search),
+              filled: true,
+              fillColor: Colors.grey[100],
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding: const EdgeInsets.symmetric(vertical: 0),
+            ),
+            onChanged: _filter,
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: ListView.builder(
+              itemCount: _filteredUsers.length,
+              itemBuilder: (context, index) {
+                final user = _filteredUsers[index];
+                final isSelected = user.id == widget.selectedUserId;
+                return ListTile(
+                  selected: isSelected,
+                  selectedTileColor: Colors.blue.withValues(alpha: 0.05),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  leading: CircleAvatar(
+                    backgroundColor: Colors.grey[200],
+                    backgroundImage: user.photoUrl != null
+                        ? (user.photoUrl!.startsWith('http')
+                            ? NetworkImage(user.photoUrl!)
+                            : FileImage(File(user.photoUrl!)) as ImageProvider)
+                        : null,
+                    child: user.photoUrl == null
+                        ? Text(user.fullName.isNotEmpty ? user.fullName[0].toUpperCase() : '?', style: const TextStyle(color: Colors.grey))
+                        : null,
+                  ),
+                  title: Text(user.fullName, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: Text(user.email, style: TextStyle(color: Colors.grey[600], fontSize: 13)),
+                  trailing: isSelected ? const Icon(Icons.check_circle, color: Colors.blue) : null,
+                  onTap: () {
+                    widget.onSelect(user.id);
+                    Navigator.pop(context);
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+

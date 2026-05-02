@@ -54,39 +54,27 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final user = authState is AuthAuthenticated ? authState.user : null;
 
     final isGuest = authState is! AuthAuthenticated;
+    final isAdmin = !isGuest && (authState as AuthAuthenticated).user.role == UserRole.admin;
     
-    // Define dynamic screens based on permissions
-    final List<Widget> currentScreens = [
+    // Define screens based on role
+    // Default screens (Guest/Standard)
+    final List<Widget> _allScreens = [
       const DashboardHomeScreen(),
-      const AssetListScreen(),
-    ];
-    
-    final List<BottomNavigationBarItem> navItems = [
-      const BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: 'Home'),
-      const BottomNavigationBarItem(icon: Icon(Icons.inventory_2_outlined), label: 'Assets'),
+      const AssetListScreen(), // Assets
+      const UserListScreen(), // Placeholder for Users
+      const AssetAssignmentScreen(), // Assign
+      const SettingsScreen(), // Placeholder for Settings
     ];
 
-    if (!isGuest && user != null) {
-      if (user.effectivePermissions.contains('user.view')) {
-        currentScreens.add(const UserListScreen());
-        navItems.add(const BottomNavigationBarItem(icon: Icon(Icons.people_outline), label: 'Users'));
-      }
-      if (user.effectivePermissions.contains('assign_asset')) {
-        currentScreens.add(const AssetAssignmentScreen());
-        navItems.add(const BottomNavigationBarItem(icon: Icon(Icons.playlist_add_check), label: 'Assign'));
-      }
-      if (user.effectivePermissions.contains('settings.view')) {
-        currentScreens.add(const SettingsScreen());
-        navItems.add(const BottomNavigationBarItem(icon: Icon(Icons.settings), label: 'Settings'));
-      }
-    }
-
-    // Safeguard selectedIndex
-    final safeIndex = _selectedIndex < currentScreens.length ? _selectedIndex : 0;
+    final currentScreens = isGuest 
+        ? [const DashboardHomeScreen(), const AssetListScreen()] // Guest: Home, Assets
+        : isAdmin 
+            ? _allScreens // Admin: Home, Assets, Users, Assign, Settings
+            : [const DashboardHomeScreen(), const AssetListScreen()]; // Employee (Standard): Home, Assets (Assign removed per request)
 
     return Scaffold(
       body: IndexedStack(
-        index: safeIndex,
+        index: _selectedIndex,
         children: currentScreens,
       ),
       bottomNavigationBar: Container(
@@ -100,14 +88,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ],
         ),
         child: BottomNavigationBar(
-          currentIndex: safeIndex,
-          onTap: (index) {
-             if (index != _selectedIndex && index < currentScreens.length) {
-               setState(() {
-                 _selectedIndex = index;
-               });
-             }
-          },
+          currentIndex: _selectedIndex,
+          onTap: (index) => _onItemTapped(index, isGuest),
           type: BottomNavigationBarType.fixed,
           backgroundColor: Colors.white,
           selectedItemColor: const Color(0xFFE53935), // Red accent
@@ -116,8 +98,34 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
           unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
           elevation: 0,
-          items: navItems,
-
+          items: [
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.home_rounded),
+              label: 'Home',
+            ),
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.inventory_2_outlined),
+              label: 'Assets',
+            ),
+            if (isAdmin) ...[
+               const BottomNavigationBarItem(
+                icon: Icon(Icons.people_outline),
+                label: 'Users',
+              ),
+              const BottomNavigationBarItem(
+                icon: Icon(Icons.playlist_add_check),
+                label: 'Assign',
+              ),
+               const BottomNavigationBarItem(
+                icon: Icon(Icons.settings),
+                label: 'Settings',
+              ),
+            ] else if (!isGuest) ...[
+               // Non-admin, non-guest (Employee)
+               // Users, Settings, Assign, Additional Requirements -> Hidden/Removed
+               // So no additional items here.
+            ]
+          ],
         ),
       ),
     );

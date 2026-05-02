@@ -127,10 +127,25 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
     final userState = ref.watch(userControllerProvider);
     final authState = ref.watch(authControllerProvider);
     
-    final user = authState is AuthAuthenticated ? authState.user : null;
-    final canCreateUser = user?.effectivePermissions.contains('user.create') ?? false;
-    final canEditUser = user?.effectivePermissions.contains('user.edit') ?? false;
-    final canDeleteUser = user?.effectivePermissions.contains('user.delete') ?? false;
+    if (authState is AuthAuthenticated && authState.user.role == UserRole.guest) {
+      return const Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.lock_outline, size: 64, color: Colors.grey),
+              SizedBox(height: 16),
+              Text(
+                'Access Restricted',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+              SizedBox(height: 8),
+              Text('Guest users cannot manage users.'),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: Colors.grey[50],
@@ -291,8 +306,8 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
                     return const Center(child: Text('No users found.'));
                   }
                   return _isCardView
-                      ? _buildCardView(userState.users, canEditUser, canDeleteUser)
-                      : _buildTableView(userState.users, canEditUser, canDeleteUser);
+                      ? _buildCardView(userState.users)
+                      : _buildTableView(userState.users);
                 }
                 return const SizedBox.shrink();
               },
@@ -300,7 +315,7 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
           ),
         ],
       ),
-      floatingActionButton: !canCreateUser ? null : FloatingActionButton(
+      floatingActionButton: FloatingActionButton(
         heroTag: 'user_list_fab',
         onPressed: () {
           Navigator.push(
@@ -316,7 +331,7 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
     );
   }
 
-  Widget _buildCardView(List<User> users, bool canEditUser, bool canDeleteUser) {
+  Widget _buildCardView(List<User> users) {
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: users.length,
@@ -324,8 +339,6 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
         final user = users[index];
         return _UserCard(
           user: user,
-          canEditUser: canEditUser,
-          canDeleteUser: canDeleteUser,
           isSelected: _selectedUserIds.contains(user.id),
           isSelectionMode: _isSelectionMode,
           onLongPress: () {
@@ -370,7 +383,7 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
     );
   }
 
-  Widget _buildTableView(List<User> users, bool canEditUser, bool canDeleteUser) {
+  Widget _buildTableView(List<User> users) {
     return SingleChildScrollView(
       scrollDirection: Axis.vertical,
       child: SingleChildScrollView(
@@ -387,12 +400,12 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
               }
             });
           },
-          columns: [
-            const DataColumn(label: Text('Name')),
-            const DataColumn(label: Text('Role')),
-            const DataColumn(label: Text('Email')),
-            const DataColumn(label: Text('Status')),
-            if (canEditUser || canDeleteUser) const DataColumn(label: Text('Actions')),
+          columns: const [
+            DataColumn(label: Text('Name')),
+            DataColumn(label: Text('Role')),
+            DataColumn(label: Text('Email')),
+            DataColumn(label: Text('Status')),
+            DataColumn(label: Text('Actions')),
           ],
           rows: users.map((user) {
             final isSelected = _selectedUserIds.contains(user.id);
@@ -416,47 +429,44 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
                 DataCell(Text(user.role.toString().split('.').last.toUpperCase())),
                 DataCell(Text(user.email)),
                 DataCell(_StatusBadge(isActive: user.isActive, isSmall: true)),
-                if (canEditUser || canDeleteUser)
-                  DataCell(
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.visibility, size: 20, color: Colors.grey),
-                          tooltip: 'View Details',
-                          onPressed: () {
-                             Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => UserDetailsScreen(user: user),
-                              ),
-                            );
-                          },
-                        ),
-                        if (canEditUser)
-                          IconButton(
-                            icon: const Icon(Icons.edit, size: 20, color: Colors.blue),
-                            tooltip: 'Edit',
-                            onPressed: () {
-                               Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => UserFormScreen(user: user),
-                                ),
-                              );
-                            },
-                          ),
-                        if (canDeleteUser)
-                          IconButton(
-                            icon: const Icon(Icons.delete, size: 20, color: Colors.red),
-                            tooltip: 'Delete',
-                            onPressed: () {
-                               _showDeleteConfirmation(context, user);
-                            },
-                          ),
-                      ],
-                    ),
+                DataCell(
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.visibility, size: 20, color: Colors.grey),
+                        tooltip: 'View Details',
+                        onPressed: () {
+                           Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => UserDetailsScreen(user: user),
+                            ),
+                          );
+                        },
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.edit, size: 20, color: Colors.blue),
+                        tooltip: 'Edit',
+                        onPressed: () {
+                           Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => UserFormScreen(user: user),
+                            ),
+                          );
+                        },
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete, size: 20, color: Colors.red),
+                        tooltip: 'Delete',
+                        onPressed: () {
+                           _showDeleteConfirmation(context, user);
+                        },
+                      ),
+                    ],
                   ),
+                ),
               ],
             );
           }).toList(),
@@ -571,9 +581,6 @@ class _UserCard extends StatelessWidget {
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
-  final bool canEditUser;
-  final bool canDeleteUser;
-
   const _UserCard({
     required this.user,
     required this.onTap,
@@ -583,8 +590,6 @@ class _UserCard extends StatelessWidget {
     this.onSelect,
     this.onEdit,
     this.onDelete,
-    this.canEditUser = false,
-    this.canDeleteUser = false,
   });
 
   @override
@@ -665,28 +670,25 @@ class _UserCard extends StatelessWidget {
                     _StatusBadge(isActive: user.isActive),
                     if (!isSelectionMode) ...[
                       const SizedBox(height: 8),
-                      if (canEditUser || canDeleteUser)
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (canEditUser)
-                              InkWell(
-                                onTap: onEdit,
-                                child: const Padding(
-                                  padding: EdgeInsets.all(4),
-                                  child: Icon(Icons.edit, size: 18, color: Colors.blue),
-                                ),
-                              ),
-                            if (canDeleteUser)
-                              InkWell(
-                                onTap: onDelete,
-                                child: const Padding(
-                                  padding: EdgeInsets.all(4),
-                                  child: Icon(Icons.delete, size: 18, color: Colors.red),
-                                ),
-                              ),
-                          ],
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          InkWell(
+                            onTap: onEdit,
+                            child: const Padding(
+                              padding: EdgeInsets.all(4),
+                              child: Icon(Icons.edit, size: 18, color: Colors.blue),
+                            ),
+                          ),
+                          InkWell(
+                            onTap: onDelete,
+                            child: const Padding(
+                              padding: EdgeInsets.all(4),
+                              child: Icon(Icons.delete, size: 18, color: Colors.red),
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ],
                 ),

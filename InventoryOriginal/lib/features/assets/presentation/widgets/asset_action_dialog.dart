@@ -183,53 +183,46 @@ class _AssetActionDialogState extends ConsumerState<AssetActionDialog> {
             if (_selectedStatus == AssetStatus.assigned) ...[
               Consumer(
                 builder: (context, ref, child) {
-                  final usersAsync = ref.watch(usersProvider);
+                  final userState = ref.watch(userControllerProvider);
                   
                   return InkWell(
                     onTap: () {
-                      usersAsync.when(
-                        data: (users) {
-                          showModalBottomSheet(
-                            context: context,
-                            isScrollControlled: true,
-                            backgroundColor: Colors.transparent,
-                            builder: (context) => SearchableSelectionSheet<User>(
-                              title: 'Assign User',
-                              items: users,
-                              itemLabelBuilder: (user) => '${user.firstName} ${user.lastName}',
-                              searchPredicate: (user, query) => 
-                                  user.firstName.toLowerCase().contains(query.toLowerCase()) || 
-                                  user.lastName.toLowerCase().contains(query.toLowerCase()) ||
-                                  user.email.toLowerCase().contains(query.toLowerCase()),
-                              onSelected: (user) {
-                                setState(() {
-                                  _assignedUserController.text = user.id;
-                                  _assignedUserName = '${user.firstName} ${user.lastName}';
-                                });
-                              },
-                              itemBuilder: (user) => ListTile(
-                                  leading: CircleAvatar(
-                                    backgroundImage: user.photoUrl != null ? NetworkImage(user.photoUrl!) : null,
-                                    child: user.photoUrl == null ? Text(user.firstName[0]) : null,
-                                  ),
-                                  title: Text('${user.firstName} ${user.lastName}'),
-                                  subtitle: Text(user.email),
-                                  trailing: _assignedUserController.text == user.id ? const Icon(Icons.check, color: Colors.green) : null,
-                              ),
+                      if (userState is UserLoaded) {
+                        showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.transparent,
+                          builder: (context) => SearchableSelectionSheet<User>(
+                            title: 'Assign User',
+                            items: userState.users,
+                            itemLabelBuilder: (user) => '${user.firstName} ${user.lastName}',
+                            searchPredicate: (user, query) => 
+                                user.firstName.toLowerCase().contains(query.toLowerCase()) || 
+                                user.lastName.toLowerCase().contains(query.toLowerCase()) ||
+                                user.email.toLowerCase().contains(query.toLowerCase()),
+                            onSelected: (user) {
+                              setState(() {
+                                _assignedUserController.text = user.id;
+                                _assignedUserName = '${user.firstName} ${user.lastName}';
+                              });
+                            },
+                            itemBuilder: (user) => ListTile(
+                                leading: CircleAvatar(
+                                  backgroundImage: user.photoUrl != null ? NetworkImage(user.photoUrl!) : null,
+                                  child: user.photoUrl == null ? Text(user.firstName[0]) : null,
+                                ),
+                                title: Text('${user.firstName} ${user.lastName}'),
+                                subtitle: Text(user.email),
+                                trailing: _assignedUserController.text == user.id ? const Icon(Icons.check, color: Colors.green) : null,
                             ),
-                          );
-                        },
-                        loading: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Loading users...'), duration: Duration(seconds: 1)),
-                          );
-                        },
-                        error: (err, stack) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Failed to load users: $err'), backgroundColor: Colors.red),
-                          );
-                        },
-                      );
+                          ),
+                        );
+                      } else {
+                        ref.read(userControllerProvider.notifier).loadUsers();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Loading users...'), duration: Duration(seconds: 1)),
+                        );
+                      }
                     },
                     child: IgnorePointer(
                       child: TextField(
@@ -237,9 +230,7 @@ class _AssetActionDialogState extends ConsumerState<AssetActionDialog> {
                         decoration: InputDecoration(
                           labelText: 'Assigned User',
                           hintText: "Tap to search user...",
-                          suffixIcon: usersAsync.isLoading 
-                              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) 
-                              : const Icon(Icons.arrow_drop_down),
+                          suffixIcon: const Icon(Icons.arrow_drop_down),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                             borderSide: BorderSide(color: Colors.grey[300]!),

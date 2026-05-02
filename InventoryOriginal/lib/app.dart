@@ -57,19 +57,19 @@ class InventoryIberoApp extends ConsumerWidget {
         return MaterialPageRoute(builder: (_) => const AssetListScreen());
 
       case '/users':
-        if (!user.effectivePermissions.contains('user.view')) {
+        if (user.role != UserRole.admin) {
           return _accessDeniedRoute();
         }
         return MaterialPageRoute(builder: (_) => const UserListScreen());
 
       case '/master-data':
-        if (!user.effectivePermissions.contains('master_data.view')) {
+        if (user.role != UserRole.admin) {
           return _accessDeniedRoute();
         }
         return MaterialPageRoute(builder: (_) => const MasterDataScreen());
 
       case '/settings':
-        if (!user.effectivePermissions.contains('settings.view')) {
+        if (user.role != UserRole.admin) {
           return _accessDeniedRoute();
         }
         return MaterialPageRoute(builder: (_) => const SettingsScreen());

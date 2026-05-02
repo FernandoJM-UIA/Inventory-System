@@ -42,7 +42,7 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
     try {
       final authState = ref.read(authControllerProvider);
       final user = authState is AuthAuthenticated ? authState.user : null;
-      final isEmployee = user != null && !user.effectivePermissions.contains('asset.view.all') && !user.effectivePermissions.contains('asset.view.team');
+      final isEmployee = user != null && user.role == UserRole.employee;
 
       Map<String, int> stats;
       List<AssetHistoryLog> history;
@@ -298,7 +298,7 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
             // In the previous code, there was an "Add Asset" button.
             // I should conditionally show it if user is Admin.
             if (ref.read(authControllerProvider) is AuthAuthenticated && 
-                (ref.read(authControllerProvider) as AuthAuthenticated).user.effectivePermissions.contains('asset.create'))
+                (ref.read(authControllerProvider) as AuthAuthenticated).user.role == UserRole.admin)
               FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: const Color(0xFFE53935)),
                 child: const Text('Add Asset'),

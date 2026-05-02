@@ -234,11 +234,7 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
   Widget build(BuildContext context) {
     final assetState = ref.watch(assetControllerProvider);
     final authState = ref.watch(authControllerProvider);
-    final user = authState is AuthAuthenticated ? authState.user : null;
-    final canCreateAsset = user?.effectivePermissions.contains('asset.create') ?? false;
-    final canEditAsset = user?.effectivePermissions.contains('asset.edit') ?? false;
-    final canDeleteAsset = user?.effectivePermissions.contains('asset.delete') ?? false;
-    final canChangeStatus = user?.effectivePermissions.contains('assign_asset') ?? false;
+    final isGuest = authState is AuthAuthenticated && authState.user.role == UserRole.guest;
 
     return ProcessingOverlay(
       isVisible: _isProcessing,
@@ -288,7 +284,7 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                   }
                },
              ),
-             if (canDeleteAsset)
+             if (!isGuest)
               IconButton(
                 icon: const Icon(Icons.delete, color: Color(0xFFE53935)),
                 onPressed: () {
@@ -488,8 +484,8 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                     return const Center(child: Text('No assets found.'));
                   }
                   return _isCardView
-                      ? _buildCardView(assetState.assets, canEditAsset, canDeleteAsset, canChangeStatus)
-                      : _buildTableView(assetState.assets, canEditAsset, canDeleteAsset, canChangeStatus);
+                      ? _buildCardView(assetState.assets, isGuest)
+                      : _buildTableView(assetState.assets, isGuest);
                 }
                 return const SizedBox.shrink();
               },
@@ -497,7 +493,7 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
           ),
         ],
       ),
-      floatingActionButton: !canCreateAsset
+      floatingActionButton: (isGuest || (authState is AuthAuthenticated && authState.user.role == UserRole.employee))
           ? null
           : FloatingActionButton(
               heroTag: 'asset_list_fab',
@@ -517,7 +513,7 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
     );
   }
 
-  Widget _buildCardView(List<Asset> assets, bool canEditAsset, bool canDeleteAsset, bool canChangeStatus) {
+  Widget _buildCardView(List<Asset> assets, bool isGuest) {
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: assets.length,
@@ -525,12 +521,12 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
         final asset = assets[index];
         return _AssetCard(
           asset: asset,
-          canEdit: canEditAsset,
-          canDelete: canDeleteAsset,
-          canChangeStatus: canChangeStatus,
+          isGuest: isGuest,
+          // Hide actions for Employee too
+          isEmployee: (ref.read(authControllerProvider) is AuthAuthenticated && (ref.read(authControllerProvider) as AuthAuthenticated).user.role == UserRole.employee),
           isSelected: _selectedAssetIds.contains(asset.id),
           isSelectionMode: _isSelectionMode,
-          onLongPress: (!canEditAsset && !canDeleteAsset && !canChangeStatus) ? null : () {
+          onLongPress: (isGuest || (ref.read(authControllerProvider) is AuthAuthenticated && (ref.read(authControllerProvider) as AuthAuthenticated).user.role == UserRole.employee)) ? null : () {
             setState(() {
               _isSelectionMode = true;
               _selectedAssetIds.add(asset.id);
@@ -578,7 +574,7 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
     );
   }
 
-  Widget _buildTableView(List<Asset> assets, bool canEditAsset, bool canDeleteAsset, bool canChangeStatus) {
+  Widget _buildTableView(List<Asset> assets, bool isGuest) {
     if (assets.isEmpty) return const SizedBox.shrink();
 
     return LayoutBuilder(
@@ -604,7 +600,7 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                     ),
                     child: Row(
                       children: [
-                        if (canEditAsset || canDeleteAsset || canChangeStatus)
+                        if (!isGuest)
                           SizedBox(
                             width: 50,
                             child: Checkbox(
@@ -625,7 +621,7 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                         const Expanded(flex: 3, child: Text('Name', style: TextStyle(fontWeight: FontWeight.bold))),
                         const Expanded(flex: 2, child: Text('UIA', style: TextStyle(fontWeight: FontWeight.bold))),
                         const Expanded(flex: 2, child: Text('Status', style: TextStyle(fontWeight: FontWeight.bold))),
-                        if (canEditAsset || canDeleteAsset || canChangeStatus) const Expanded(flex: 2, child: Text('Actions', style: TextStyle(fontWeight: FontWeight.bold))),
+                        if (!isGuest) const Expanded(flex: 2, child: Text('Actions', style: TextStyle(fontWeight: FontWeight.bold))),
                       ],
                     ),
                   ),
@@ -662,7 +658,7 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                             child: Row(
                               children: [
-                                if (canEditAsset || canDeleteAsset || canChangeStatus)
+                                if (!isGuest)
                                   SizedBox(
                                     width: 50,
                                     child: Checkbox(
@@ -702,50 +698,47 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                                     child: _StatusBadge(status: asset.status, isSmall: true),
                                   ),
                                 ),
-                                if (canEditAsset || canDeleteAsset || canChangeStatus)
+                                if (!isGuest)
                                   Expanded(
                                     flex: 2,
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        if (canEditAsset)
-                                          IconButton(
-                                            icon: const Icon(Icons.edit, size: 20, color: Colors.blue),
-                                            padding: EdgeInsets.zero,
-                                            constraints: const BoxConstraints(),
-                                            onPressed: () {
-                                              Navigator.push(
-                                                context,
-                                                MaterialPageRoute(
-                                                  builder: (_) => AssetFormScreen(existingAsset: asset),
-                                                ),
-                                              );
-                                            },
-                                            tooltip: 'Edit',
-                                          ),
-                                        if (canEditAsset) const SizedBox(width: 12),
-                                        if (canDeleteAsset)
-                                          IconButton(
-                                            icon: const Icon(Icons.delete, size: 20, color: Colors.red),
-                                            padding: EdgeInsets.zero,
-                                            constraints: const BoxConstraints(),
-                                            onPressed: () => _showDeleteConfirmation(context, asset),
-                                            tooltip: 'Delete',
-                                          ),
-                                        if (canDeleteAsset) const SizedBox(width: 12),
-                                        if (canChangeStatus)
-                                          IconButton(
-                                            icon: const Icon(Icons.history, size: 20, color: Colors.orange),
-                                            padding: EdgeInsets.zero,
-                                            constraints: const BoxConstraints(),
-                                            onPressed: () {
-                                              showDialog(
-                                                context: context,
-                                                builder: (_) => AssetActionDialog(asset: asset),
-                                              );
-                                            },
-                                            tooltip: 'Update Status',
-                                          ),
+                                        IconButton(
+                                          icon: const Icon(Icons.edit, size: 20, color: Colors.blue),
+                                          padding: EdgeInsets.zero,
+                                          constraints: const BoxConstraints(),
+                                          onPressed: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (_) => AssetFormScreen(existingAsset: asset),
+                                              ),
+                                            );
+                                          },
+                                          tooltip: 'Edit',
+                                        ),
+                                        const SizedBox(width: 12),
+                                        IconButton(
+                                          icon: const Icon(Icons.delete, size: 20, color: Colors.red),
+                                          padding: EdgeInsets.zero,
+                                          constraints: const BoxConstraints(),
+                                          onPressed: () => _showDeleteConfirmation(context, asset),
+                                          tooltip: 'Delete',
+                                        ),
+                                        const SizedBox(width: 12),
+                                        IconButton(
+                                          icon: const Icon(Icons.history, size: 20, color: Colors.orange),
+                                          padding: EdgeInsets.zero,
+                                          constraints: const BoxConstraints(),
+                                          onPressed: () {
+                                            showDialog(
+                                              context: context,
+                                              builder: (_) => AssetActionDialog(asset: asset),
+                                            );
+                                          },
+                                          tooltip: 'Update Status',
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -911,9 +904,8 @@ class _ViewToggleButton extends StatelessWidget {
 class _AssetCard extends StatelessWidget {
   final Asset asset;
   final VoidCallback onTap;
-  final bool canEdit;
-  final bool canDelete;
-  final bool canChangeStatus;
+  final bool isGuest;
+  final bool isEmployee;
   final bool isSelectionMode;
   final bool isSelected;
   final VoidCallback? onLongPress;
@@ -925,9 +917,8 @@ class _AssetCard extends StatelessWidget {
   const _AssetCard({
     required this.asset,
     required this.onTap,
-    this.canEdit = false,
-    this.canDelete = false,
-    this.canChangeStatus = false,
+    this.isGuest = false,
+    this.isEmployee = false,
     this.isSelectionMode = false,
     this.isSelected = false,
     this.onLongPress,
@@ -1030,35 +1021,32 @@ class _AssetCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     _StatusBadge(status: asset.status),
-                    if (!isSelectionMode && (canEdit || canDelete || canChangeStatus)) ...[
+                    if (!isGuest && !isSelectionMode && !isEmployee) ...[
                       const SizedBox(height: 8),
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (canEdit)
-                            InkWell(
-                              onTap: onEdit,
-                              child: const Padding(
-                                padding: EdgeInsets.all(4),
-                                child: Icon(Icons.edit, size: 18, color: Colors.blue),
-                              ),
+                          InkWell(
+                            onTap: onEdit,
+                            child: const Padding(
+                              padding: EdgeInsets.all(4),
+                              child: Icon(Icons.edit, size: 18, color: Colors.blue),
                             ),
-                          if (canDelete)
-                            InkWell(
-                              onTap: onDelete,
-                              child: const Padding(
-                                padding: EdgeInsets.all(4),
-                                child: Icon(Icons.delete, size: 18, color: Colors.red),
-                              ),
+                          ),
+                          InkWell(
+                            onTap: onDelete,
+                            child: const Padding(
+                              padding: EdgeInsets.all(4),
+                              child: Icon(Icons.delete, size: 18, color: Colors.red),
                             ),
-                          if (canChangeStatus)
-                            InkWell(
-                              onTap: onUpdateStatus,
-                              child: const Padding(
-                                padding: EdgeInsets.all(4),
-                                child: Icon(Icons.published_with_changes, size: 18, color: Colors.orange),
-                              ),
+                          ),
+                          InkWell(
+                            onTap: onUpdateStatus,
+                            child: const Padding(
+                              padding: EdgeInsets.all(4),
+                              child: Icon(Icons.published_with_changes, size: 18, color: Colors.orange),
                             ),
+                          ),
                         ],
                       ),
                     ],

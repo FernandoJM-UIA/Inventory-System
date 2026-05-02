@@ -24,8 +24,3 @@ final userProvider = FutureProvider.family<User?, String>((ref, userId) async {
   final repository = ref.watch(userRepositoryProvider);
   return repository.getUserById(userId);
 });
-
-final usersProvider = FutureProvider<List<User>>((ref) async {
-  final repository = ref.watch(userRepositoryProvider);
-  return repository.getUsers();
-});
