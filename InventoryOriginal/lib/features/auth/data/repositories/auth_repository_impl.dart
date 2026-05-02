@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:inventory_ibero/features/auth/data/models/user_model.dart';
 import 'package:inventory_ibero/core/network/exceptions/api_exception.dart';
 import 'package:inventory_ibero/features/auth/domain/entities/user.dart';
@@ -29,13 +30,13 @@ class AuthRepositoryImpl implements AuthRepository {
       
       _currentUser = userModel;
       return userModel;
-    } on UnauthorizedException {
-      throw ApiException('Your credentials (email or password) are incorrect. Please try again.');
-    } on ValidationException catch (e) {
-       // Rethrow validation errors as is, controller will handle them
-       rethrow;
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 401) {
+        throw ApiException("Your credentials (email or password) are incorrect.");
+      }
+      throw ApiException("An unexpected error occurred. Please try again.");
     } catch (e) {
-      throw ApiException('An unexpected error occurred during login. Check your connection.');
+      throw ApiException("An unexpected error occurred. Please try again.");
     }
   }
 

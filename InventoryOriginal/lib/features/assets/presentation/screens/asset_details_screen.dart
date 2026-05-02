@@ -7,6 +7,7 @@ import 'package:inventory_ibero/features/assets/presentation/widgets/asset_timel
 import 'package:inventory_ibero/features/assets/presentation/widgets/asset_action_dialog.dart';
 import 'package:inventory_ibero/features/assets/presentation/controllers/asset_details_controller.dart';
 import 'package:inventory_ibero/features/assets/domain/entities/asset_history_log.dart';
+import 'package:inventory_ibero/core/utils/date_formatter.dart';
 
 class AssetDetailsScreen extends ConsumerStatefulWidget {
   final Asset asset;
@@ -42,6 +43,8 @@ class _AssetDetailsScreenState extends ConsumerState<AssetDetailsScreen> {
     final history = detailsState is AssetDetailsLoaded ? detailsState.history : <AssetHistoryLog>[];
     final isLoading = detailsState is AssetDetailsLoading;
     final error = detailsState is AssetDetailsError ? detailsState.message : null;
+
+    final latestNote = history.where((log) => log.notes.isNotEmpty).firstOrNull;
 
     return Scaffold(
       appBar: AppBar(
@@ -114,15 +117,35 @@ class _AssetDetailsScreenState extends ConsumerState<AssetDetailsScreen> {
             ],
           ),
           const SizedBox(height: 24),
-          if (asset.customNotes?.isNotEmpty ?? false)
+          if (asset.customNotes?.isNotEmpty ?? false) ...[
             _DetailSection(
-              title: "Notes",
+              title: "Current Notes",
               children: [
                 Text(asset.customNotes!,
                     style: Theme.of(context).textTheme.bodyMedium),
               ],
             ),
-          const SizedBox(height: 32),
+            const SizedBox(height: 24),
+          ],
+          if (latestNote != null) ...[
+            _DetailSection(
+              title: "Latest Activity",
+              children: [
+                if (latestNote.headerTitle != null)
+                  Text(latestNote.headerTitle!, style: const TextStyle(fontWeight: FontWeight.bold)),
+                if (latestNote.description != null)
+                  Text(latestNote.description!),
+                const SizedBox(height: 8),
+                Text(latestNote.notes, style: const TextStyle(fontStyle: FontStyle.italic)),
+                const SizedBox(height: 8),
+                Text(
+                  DateFormatter.formatFullDateTime(latestNote.timestamp),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey[600]),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+          ],
           Text(
             "Activity History",
             style: Theme.of(context).textTheme.titleLarge?.copyWith(

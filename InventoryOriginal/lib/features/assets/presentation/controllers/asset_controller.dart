@@ -51,40 +51,16 @@ class AssetController extends StateNotifier<AssetState> {
   }) async {
     state = const AssetLoading();
     try {
-      // First get basic filtered list from repo (status & location are likely indexed/easy)
-      var assets = await _repository.getAssets(status: status, locationId: locationId);
+      // First get basic filtered list from repo (search & status are handled by backend)
+      var assets = await _repository.getAssets(
+        status: status, 
+        locationId: locationId,
+        search: searchQuery,
+      );
 
       // The backend handles data scoping (Admin vs Team vs Own) via the API endpoint.
       // We no longer filter by role in the frontend to avoid data flow issues.
       dev.log('AssetController: Received ${assets.length} assets from repository');
-      
-      // Global Search (OR logic)
-      if (searchQuery != null && searchQuery.isNotEmpty) {
-        final query = searchQuery.toLowerCase();
-        assets = assets.where((a) {
-          return a.name.toLowerCase().contains(query) ||
-                 a.uiaNumber.toLowerCase().contains(query) ||
-                 a.serialNumber.toLowerCase().contains(query) ||
-                 (a.customNotes ?? '').toLowerCase().contains(query);
-        }).toList();
-      }
-
-      // Advanced Filters (AND logic)
-      if (unitOfMeasure != null && unitOfMeasure.isNotEmpty) {
-        assets = assets.where((a) => a.unitOfMeasure == unitOfMeasure).toList();
-      }
-      if (serialNumber != null && serialNumber.isNotEmpty) {
-        final query = serialNumber.toLowerCase();
-        assets = assets.where((a) => a.serialNumber.toLowerCase().contains(query)).toList();
-      }
-      if (uiaNumber != null && uiaNumber.isNotEmpty) {
-         final query = uiaNumber.toLowerCase();
-         assets = assets.where((a) => a.uiaNumber.toLowerCase().contains(query)).toList();
-      }
-      if (notes != null && notes.isNotEmpty) {
-         final query = notes.toLowerCase();
-         assets = assets.where((a) => (a.customNotes ?? '').toLowerCase().contains(query)).toList();
-      }
 
       // Sort by Created Date
       assets.sort((a, b) {

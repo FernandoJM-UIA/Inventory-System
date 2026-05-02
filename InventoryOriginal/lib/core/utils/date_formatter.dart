@@ -18,4 +18,8 @@ class DateFormatter {
   static String formatYear(DateTime dateTime) {
     return DateFormat('yyyy').format(dateTime.toLocal());
   }
+
+  static String formatFullDateTime(DateTime dateTime) {
+    return DateFormat('MMM dd, yyyy • hh:mm a').format(dateTime.toLocal());
+  }
 }

@@ -27,6 +27,7 @@ class AssetApiDataSource implements AssetDataSource {
         if (locationId != null && locationId.isNotEmpty) 'location_id': locationId,
       },
     );
+    dev.log('API CALL → /assets?search=${search ?? ''}&status=${status?.name ?? ''}');
 
     final unwrapped = ApiResponseHandler.unwrap(response.data);
     
