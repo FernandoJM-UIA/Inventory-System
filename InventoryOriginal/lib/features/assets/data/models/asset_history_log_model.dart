@@ -14,12 +14,20 @@ class AssetHistoryLogModel extends AssetHistoryLog {
     super.authorName,
     super.type,
     super.metadata,
+    super.assignedToName,
+    super.assetName,
   });
 
   factory AssetHistoryLogModel.fromJson(Map<String, dynamic> json) {
     final String author = json['performed_by'] != null 
         ? json['performed_by']['full_name'] ?? json['performed_by']['name'] ?? ''
         : '';
+    
+    final Map<String, dynamic>? meta = json['metadata'] is Map<String, dynamic> ? json['metadata'] : null;
+    final String? assignedToName = json['assigned_to_name'] ?? 
+                                   json['assigned_to']?['full_name'] ?? 
+                                   json['related_user']?['full_name'] ??
+                                   meta?['assigned_to_name'];
 
     return AssetHistoryLogModel(
       id: json['id']?.toString() ?? '',
@@ -31,7 +39,7 @@ class AssetHistoryLogModel extends AssetHistoryLog {
       performedByUserId: json['performed_by'] != null 
           ? json['performed_by']['id']?.toString() ?? ''
           : (json['performed_by_user_id']?.toString() ?? ''),
-      targetUserId: json['target_user_id']?.toString() ?? (json['metadata']?['assigned_to_id']?.toString()),
+      targetUserId: json['target_user_id']?.toString() ?? (meta?['assigned_to_id']?.toString()),
       timestamp: json['timestamp'] != null
           ? DateTime.parse(json['timestamp'])
           : (json['created_at'] != null ? DateTime.parse(json['created_at']) : DateTime.now()),
@@ -40,7 +48,9 @@ class AssetHistoryLogModel extends AssetHistoryLog {
       description: json['description'],
       authorName: author.isNotEmpty ? author : null,
       type: json['type'],
-      metadata: json['metadata'] is Map<String, dynamic> ? json['metadata'] : null,
+      metadata: meta,
+      assignedToName: assignedToName,
+      assetName: json['asset_name'],
     );
   }
 
@@ -57,6 +67,8 @@ class AssetHistoryLogModel extends AssetHistoryLog {
       'description': description,
       'type': type,
       'metadata': metadata,
+      'assignedToName': assignedToName,
+      'assetName': assetName,
     };
   }
 
@@ -74,6 +86,8 @@ class AssetHistoryLogModel extends AssetHistoryLog {
       authorName: entity.authorName,
       type: entity.type,
       metadata: entity.metadata,
+      assignedToName: entity.assignedToName,
+      assetName: entity.assetName,
     );
   }
 }

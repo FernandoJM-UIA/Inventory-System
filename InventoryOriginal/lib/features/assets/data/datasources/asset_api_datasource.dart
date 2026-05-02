@@ -17,6 +17,7 @@ class AssetApiDataSource implements AssetDataSource {
     String? locationId,
     int? page,
     String? search,
+    String? assignedTo,
   }) async {
     final response = await _apiClient.dio.get(
       '/assets',
@@ -25,6 +26,7 @@ class AssetApiDataSource implements AssetDataSource {
         if (search != null && search.isNotEmpty) 'search': search,
         if (status != null) 'status': status.name,
         if (locationId != null && locationId.isNotEmpty) 'location_id': locationId,
+        if (assignedTo != null && assignedTo.isNotEmpty) 'assigned_to': assignedTo,
       },
     );
     dev.log('API CALL → /assets?search=${search ?? ''}&status=${status?.name ?? ''}');

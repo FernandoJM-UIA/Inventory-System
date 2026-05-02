@@ -5,9 +5,9 @@ import 'package:intl/intl.dart';
 import '../../../../features/auth/domain/entities/user.dart';
 import '../../../assets/domain/entities/asset.dart';
 import '../../../assets/domain/entities/asset_history_log.dart';
-import '../../../assets/presentation/providers/asset_providers.dart';
-import '../../../assets/presentation/controllers/history_controller.dart';
 import '../../../assets/presentation/widgets/asset_action_dialog.dart';
+import '../../../assets/presentation/utils/history_visual_mapper.dart';
+import '../providers/user_providers.dart';
 
 class UserDetailsScreen extends ConsumerStatefulWidget {
   final User user;
@@ -23,14 +23,13 @@ class _UserDetailsScreenState extends ConsumerState<UserDetailsScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(userHistoryControllerProvider.notifier).loadUserHistory(widget.user.id);
+      ref.read(userDetailsControllerProvider(widget.user.id).notifier).loadDetails(widget.user.id);
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final assetsAsync = ref.watch(userAssetsProvider(widget.user.id));
-    final historyState = ref.watch(userHistoryControllerProvider);
+    final detailsState = ref.watch(userDetailsControllerProvider(widget.user.id));
 
     return DefaultTabController(
       length: 2,
@@ -58,16 +57,20 @@ class _UserDetailsScreenState extends ConsumerState<UserDetailsScreen> {
               child: TabBarView(
                 children: [
                   // Tab 1: Current Assignments
-                  assetsAsync.when(
-                    data: (assets) {
-                      if (assets.isEmpty) {
+                  Builder(
+                    builder: (context) {
+                      if (detailsState.isLoading && detailsState.currentAssignments.isEmpty) {
+                        return const Center(child: CircularProgressIndicator());
+                      } else if (detailsState.error != null && detailsState.currentAssignments.isEmpty) {
+                        return Center(child: Text('Error: ${detailsState.error}'));
+                      } else if (detailsState.currentAssignments.isEmpty) {
                         return _buildEmptyState('No assets currently assigned.');
                       }
                       return ListView.builder(
                         padding: const EdgeInsets.all(16),
-                        itemCount: assets.length,
+                        itemCount: detailsState.currentAssignments.length,
                         itemBuilder: (context, index) {
-                          final asset = assets[index];
+                          final asset = detailsState.currentAssignments[index];
                           return _UserAssetCard(
                             asset: asset,
                             onReturn: () {
@@ -75,39 +78,33 @@ class _UserDetailsScreenState extends ConsumerState<UserDetailsScreen> {
                                 context: context,
                                 builder: (_) => AssetActionDialog(asset: asset),
                               ).then((_) {
-                                ref.invalidate(userAssetsProvider(widget.user.id));
-                                ref.read(userHistoryControllerProvider.notifier).loadUserHistory(widget.user.id);
+                                ref.read(userDetailsControllerProvider(widget.user.id).notifier).loadDetails(widget.user.id);
                               });
                             },
                           );
                         },
                       );
                     },
-                    loading: () => const Center(child: CircularProgressIndicator()),
-                    error: (err, stack) => Center(child: Text('Error: $err')),
                   ),
 
                   // Tab 2: History
                   Builder(
                     builder: (context) {
-                      if (historyState is HistoryLoading) {
+                      if (detailsState.isLoading && detailsState.history.isEmpty) {
                         return const Center(child: CircularProgressIndicator());
-                      } else if (historyState is HistoryError) {
-                        return Center(child: Text('Error: ${historyState.message}'));
-                      } else if (historyState is HistoryLoaded) {
-                        if (historyState.logs.isEmpty) {
-                          return _buildEmptyState('No history found.');
-                        }
-                        return ListView.builder(
-                          padding: const EdgeInsets.all(16),
-                          itemCount: historyState.logs.length,
-                          itemBuilder: (context, index) {
-                            final log = historyState.logs[index];
-                            return _UserHistoryItem(log: log);
-                          },
-                        );
+                      } else if (detailsState.error != null && detailsState.history.isEmpty) {
+                        return Center(child: Text('Error: ${detailsState.error}'));
+                      } else if (detailsState.history.isEmpty) {
+                        return _buildEmptyState('No history found.');
                       }
-                      return const SizedBox.shrink();
+                      return ListView.builder(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: detailsState.history.length,
+                        itemBuilder: (context, index) {
+                          final log = detailsState.history[index];
+                          return _UserHistoryItem(log: log);
+                        },
+                      );
                     },
                   ),
                 ],
@@ -298,6 +295,10 @@ class _UserHistoryItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final title = HistoryVisualMapper.getTitle(log);
+    final color = HistoryVisualMapper.getColor(log);
+    final icon = HistoryVisualMapper.getIcon(log);
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -311,12 +312,12 @@ class _UserHistoryItem extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: _getActionColor(log.action).withValues(alpha: 0.1),
+              color: color.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(
-              _getActionIcon(log.action),
-              color: _getActionColor(log.action),
+              icon,
+              color: color,
               size: 20,
             ),
           ),
@@ -326,16 +327,36 @@ class _UserHistoryItem extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _getActionTitle(log.action),
+                  title,
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 Text(
-                  log.notes.isNotEmpty ? log.notes : 'No notes',
+                  log.assetName ?? 'Inventory Item',
+                  style: TextStyle(
+                    color: Colors.blueGrey[700],
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  log.description ?? '',
                   style: TextStyle(color: Colors.grey[600], fontSize: 12),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
+                if (log.notes.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    log.notes,
+                    style: TextStyle(
+                      color: Colors.grey[500],
+                      fontSize: 11,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -355,39 +376,6 @@ class _UserHistoryItem extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  Color _getActionColor(AssetAction action) {
-    switch (action) {
-      case AssetAction.created: return Colors.green;
-      case AssetAction.assigned: return Colors.blue;
-      case AssetAction.returned: return Colors.orange;
-      case AssetAction.maintenance: return Colors.red;
-      case AssetAction.audit: return Colors.purple;
-      case AssetAction.updated: return Colors.teal;
-    }
-  }
-
-  IconData _getActionIcon(AssetAction action) {
-    switch (action) {
-      case AssetAction.created: return Icons.add_circle_outline;
-      case AssetAction.assigned: return Icons.assignment_ind_outlined;
-      case AssetAction.returned: return Icons.assignment_return_outlined;
-      case AssetAction.maintenance: return Icons.build_circle_outlined;
-      case AssetAction.audit: return Icons.fact_check_outlined;
-      case AssetAction.updated: return Icons.edit_outlined;
-    }
-  }
-
-  String _getActionTitle(AssetAction action) {
-    switch (action) {
-      case AssetAction.created: return 'Asset Created';
-      case AssetAction.assigned: return 'Assigned to User';
-      case AssetAction.returned: return 'Returned';
-      case AssetAction.maintenance: return 'Maintenance';
-      case AssetAction.audit: return 'Audit';
-      case AssetAction.updated: return 'Updated';
-    }
   }
 }
 

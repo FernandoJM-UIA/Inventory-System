@@ -262,11 +262,8 @@ class AssetRepositoryImpl implements AssetRepository {
   @override
   Future<List<Asset>> getAssetsByUserId(String userId) async {
     try {
-      final assets = await dataSource.getAssets();
-      return assets
-          .where((model) => model.assignedUserId == userId)
-          .map((model) => model.toEntity())
-          .toList();
+      final models = await dataSource.getAssets(assignedTo: userId);
+      return models.map((model) => model.toEntity()).toList();
     } catch (e) {
       throw const ServerFailure('Failed to fetch user assets');
     }

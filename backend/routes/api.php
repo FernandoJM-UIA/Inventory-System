@@ -45,6 +45,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // ── User Assignments (Backwards compatible alias) ────────────────────
     Route::get('/users/{user}/assignments', [UserController::class, 'assets'])->middleware('permission:user.view|user.view.team|user.view.own');
     Route::get('/users/{user}/assets',      [UserController::class, 'assets'])->middleware('permission:user.view|user.view.team|user.view.own');
+    Route::get('/users/{user}/history',     [UserController::class, 'history'])->middleware('permission:user.view|user.view.team|user.view.own');
 
     // ── User Permission Endpoints ─────────────────────────────────────────
     Route::get('/users/{user}/permissions',    [UserPermissionController::class, 'show']  )->middleware('permission:user.view.permissions|user.view.team|user.view');

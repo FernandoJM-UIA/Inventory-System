@@ -100,6 +100,7 @@ class AssetService
         }
 
         // ── 3. Assignment-specific pre-flight validation ───────────────────
+        $assignee = null;
         if ($newStatus === 'assigned') {
             $assignee = $this->resolveAssignee($assignmentContext['assigned_to'] ?? null);
             $this->enforceAssigneeScopeGuard($assignee, $actor, $scope);
@@ -122,7 +123,7 @@ class AssetService
         // ── 4. Scope enforcement on the asset itself ──────────────────────
         $this->enforceScope($asset, $actor, $scope, $newStatus, $assignmentContext['assigned_to'] ?? null);
 
-        return DB::transaction(function () use ($asset, $newStatus, $actor, $notes, $assignmentContext) {
+        return DB::transaction(function () use ($asset, $newStatus, $actor, $notes, $assignmentContext, $assignee) {
             $previousStatus = $asset->status;
 
             // ── 5. Resolve note to persist (FormRequest notes take priority) ──
@@ -193,6 +194,7 @@ class AssetService
                     'previous_status' => $previousStatus,
                     'new_status'      => $newStatus,
                     'assigned_to_id'  => $assignmentContext['assigned_to'] ?? null,
+                    'assigned_to_name'=> $assignee ? "{$assignee->first_name} {$assignee->last_name}" : null,
                 ]
             );
 

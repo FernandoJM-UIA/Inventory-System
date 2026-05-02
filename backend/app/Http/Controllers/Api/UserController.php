@@ -208,4 +208,40 @@ class UserController extends Controller
 
         return $this->success($data->toArray());
     }
+
+    /**
+     * GET /api/users/{user}/history
+     * Returns history logs where the user is either the performer or the target.
+     */
+    public function history(Request $request, User $user): JsonResponse
+    {
+        $actor = $request->user();
+
+        // RBAC check
+        if (!$actor->hasPermission('user.view')) {
+            if ($actor->hasPermission('user.view.team')) {
+                if ($user->manager_id !== $actor->id && $user->id !== $actor->id) {
+                    return $this->error('Forbidden', 403);
+                }
+            } else {
+                if ($user->id !== $actor->id) {
+                    return $this->error('Forbidden', 403);
+                }
+            }
+        }
+
+        $logs = \App\Models\AssetHistoryLog::where(function($q) use ($user) {
+                $q->where('target_user', $user->id)
+                  ->orWhere('performed_by', $user->id)
+                  ->orWhere('metadata->assigned_to_id', $user->id);
+            })
+            ->with(['asset.category', 'user:id,first_name,last_name,email', 'targetUser:id,first_name,last_name,email'])
+            ->orderByDesc('created_at')
+            ->paginate(15);
+
+        return $this->success(
+            \App\Http\Resources\AssetHistoryResource::collection($logs)->response()->getData(true),
+            'User history retrieved successfully'
+        );
+    }
 }

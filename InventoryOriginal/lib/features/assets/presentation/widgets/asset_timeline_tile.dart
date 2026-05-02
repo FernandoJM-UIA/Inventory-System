@@ -104,28 +104,36 @@ class AssetTimelineTile extends StatelessWidget {
                           Icon(_getActionIcon(log), size: 16, color: _getActionColor(log)),
                           const SizedBox(width: 8),
                           Text(
-                            (log.headerTitle ?? log.action.toString().split('.').last).toUpperCase(),
+                            HistoryVisualMapper.getTitle(log).toUpperCase(),
                             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                  color: _getActionColor(log),
-                                  fontWeight: FontWeight.bold,
-                                ),
+                                   color: _getActionColor(log),
+                                   fontWeight: FontWeight.bold,
+                                 ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        log.description ?? log.notes,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: log.headerTitle != null ? FontWeight.w500 : null,
+                      if (log.assetName != null) ...[
+                        Text(
+                          log.assetName!,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.blueGrey,
+                          ),
                         ),
+                        const SizedBox(height: 2),
+                      ],
+                      Text(
+                        log.description ?? '',
+                        style: Theme.of(context).textTheme.bodyMedium,
                       ),
-                      if (log.headerTitle != null && log.notes.isNotEmpty) ...[
+                      if (log.notes.isNotEmpty) ...[
                         const SizedBox(height: 4),
                         Text(
                           log.notes,
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             fontStyle: FontStyle.italic,
-                            color: Colors.grey.shade700,
+                            color: Colors.grey.shade600,
                           ),
                         ),
                       ],

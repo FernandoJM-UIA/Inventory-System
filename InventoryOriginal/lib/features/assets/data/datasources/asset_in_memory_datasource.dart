@@ -126,10 +126,12 @@ class AssetInMemoryDataSource implements AssetDataSource {
     String? locationId,
     int? page,
     String? search,
+    String? assignedTo,
   }) async {
     var assets = _assets.where((asset) {
       if (status != null && asset.status != status) return false;
       if (locationId != null && asset.locationId != locationId) return false;
+      if (assignedTo != null && asset.assignedUserId != assignedTo) return false;
       return true;
     }).toList();
 

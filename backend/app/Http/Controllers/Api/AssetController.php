@@ -69,6 +69,13 @@ class AssetController extends Controller
             $query->where('location_id', $request->location_id);
         }
 
+        if ($request->filled('assigned_to')) {
+            $query->whereHas('assignments', function ($q) use ($request) {
+                $q->where('user_id', $request->assigned_to)
+                  ->whereNull('returned_at');
+            });
+        }
+
         $assets = $query->paginate(15);
         return $this->success(AssetResource::collection($assets)->response()->getData(true));
     }
@@ -102,7 +109,7 @@ class AssetController extends Controller
             }
         }
 
-        $asset->load(['category', 'location', 'unitOfMeasure', 'assignments.user', 'historyLogs.user']);
+        $asset->load(['category', 'location', 'unitOfMeasure', 'assignments.user', 'historyLogs.user', 'historyLogs.targetUser']);
         return $this->success(new AssetResource($asset));
     }
 

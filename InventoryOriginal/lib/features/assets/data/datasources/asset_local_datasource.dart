@@ -119,6 +119,7 @@ class AssetLocalDataSource implements AssetDataSource {
     String? locationId,
     int? page,
     String? search,
+    String? assignedTo,
   }) async {
     await _ensureInitialized();
     final assetsString = await _storage.getString(_assetsKey);
@@ -132,6 +133,9 @@ class AssetLocalDataSource implements AssetDataSource {
     }
     if (locationId != null) {
       assets = assets.where((a) => a.locationId == locationId).toList();
+    }
+    if (assignedTo != null) {
+      assets = assets.where((a) => a.assignedUserId == assignedTo).toList();
     }
     
     if (search != null && search.isNotEmpty) {

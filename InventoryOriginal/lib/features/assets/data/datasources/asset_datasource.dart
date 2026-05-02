@@ -8,6 +8,7 @@ abstract class AssetDataSource {
     String? locationId,
     int? page,
     String? search,
+    String? assignedTo,
   });
   Future<AssetModel> getAssetById(String id);
   Future<void> addAsset(AssetModel asset); // Single add
