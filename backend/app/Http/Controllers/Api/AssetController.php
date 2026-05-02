@@ -31,21 +31,8 @@ class AssetController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user  = $request->user();
-        $query = Asset::with(['category', 'location', 'unitOfMeasure', 'assignments.user']);
-
-        // ── Scope filter ─────────────────────────────────────────────────
-        if ($user->hasPermission('asset.view')) {
-            // Admin-level: full visibility
-        } elseif ($user->hasPermission('asset.view.team')) {
-            $teamIds = User::where('manager_id', $user->id)->pluck('id');
-            $query->whereHas('assignments', fn($q) =>
-                $q->whereIn('user_id', $teamIds)->whereNull('returned_at')
-            );
-        } elseif ($user->hasPermission('asset.view.own')) {
-            $query->whereHas('assignments', fn($q) =>
-                $q->where('user_id', $user->id)->whereNull('returned_at')
-            );
-        }
+        $query = $this->assetService->scopedAssetsQuery($user)
+            ->with(['category', 'location', 'unitOfMeasure', 'assignments.user']);
 
         // ── Search & filter ─────────────────────────────────────────────
         if ($request->filled('search')) {

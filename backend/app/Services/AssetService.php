@@ -52,6 +52,32 @@ class AssetService
     }
 
     /**
+     * Retrieve a base query builder for Assets scoped to the user's permissions.
+     */
+    public function scopedAssetsQuery(User $user): \Illuminate\Database\Eloquent\Builder
+    {
+        $query = Asset::query();
+
+        if ($user->hasPermission('asset.view')) {
+            // Admin-level: full visibility
+        } elseif ($user->hasPermission('asset.view.team')) {
+            $teamIds = User::where('manager_id', $user->id)->pluck('id');
+            $query->whereHas('assignments', fn($q) =>
+                $q->whereIn('user_id', $teamIds)->whereNull('returned_at')
+            );
+        } elseif ($user->hasPermission('asset.view.own')) {
+            $query->whereHas('assignments', fn($q) =>
+                $q->where('user_id', $user->id)->whereNull('returned_at')
+            );
+        } else {
+            // No permissions: return nothing
+            $query->whereRaw('1 = 0');
+        }
+
+        return $query;
+    }
+
+    /**
      * Context-aware, scope-enforced status transition.
      *
      * Rules for 'assigned' transitions:
