@@ -306,4 +306,23 @@ class AssetRepositoryImpl implements AssetRepository {
       throw const ServerFailure('Failed to fetch recent history');
     }
   }
+
+  @override
+  Future<void> changeAssetStatus({
+    required String assetId,
+    required String status,
+    String? assignedTo,
+    String? notes,
+  }) async {
+    try {
+      await dataSource.changeStatus(
+        assetId: assetId,
+        status: status,
+        assignedTo: assignedTo,
+        notes: notes,
+      );
+    } catch (e) {
+      throw const ServerFailure('Failed to change asset status');
+    }
+  }
 }

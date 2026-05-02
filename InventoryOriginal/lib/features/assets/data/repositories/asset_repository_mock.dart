@@ -319,4 +319,23 @@ class AssetRepositoryMock implements AssetRepository {
       ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
     return sortedLogs.take(limit).toList();
   }
+
+  @override
+  Future<void> changeAssetStatus({
+    required String assetId,
+    required String status,
+    String? assignedTo,
+    String? notes,
+  }) async {
+    AssetStatus newStatus;
+    switch (status) {
+      case 'available': newStatus = AssetStatus.available; break;
+      case 'assigned': newStatus = AssetStatus.assigned; break;
+      case 'maintenance': newStatus = AssetStatus.maintenance; break;
+      case 'lost': newStatus = AssetStatus.lost; break;
+      case 'writtenOff': newStatus = AssetStatus.writtenOff; break;
+      default: newStatus = AssetStatus.available;
+    }
+    await updateAssetStatus(assetId, newStatus, notes ?? '');
+  }
 }

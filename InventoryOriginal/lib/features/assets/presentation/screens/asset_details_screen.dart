@@ -4,6 +4,7 @@ import 'package:inventory_ibero/features/assets/domain/entities/asset.dart';
 import 'package:inventory_ibero/features/assets/presentation/providers/asset_providers.dart';
 import 'package:inventory_ibero/features/assets/presentation/screens/asset_form_screen.dart';
 import 'package:inventory_ibero/features/assets/presentation/widgets/asset_timeline_tile.dart';
+import 'package:inventory_ibero/features/assets/presentation/widgets/asset_action_dialog.dart';
 import 'package:inventory_ibero/features/assets/presentation/controllers/asset_details_controller.dart';
 import 'package:inventory_ibero/features/assets/domain/entities/asset_history_log.dart';
 
@@ -25,44 +26,11 @@ class _AssetDetailsScreenState extends ConsumerState<AssetDetailsScreen> {
     });
   }
 
-  Future<void> _returnAsset() async {
-    final confirmed = await showDialog<bool>(
+  void _openActionDialog(Asset asset) {
+    showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Return Asset"),
-        content: const Text("Are you sure you want to return this asset to stock?"),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text("Cancel"),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text("Return"),
-          ),
-        ],
-      ),
+      builder: (_) => AssetActionDialog(asset: asset),
     );
-
-    if (confirmed == true) {
-      // Implement return logic
-      try {
-        await ref.read(assetControllerProvider.notifier).returnAsset(widget.asset.id, "Returned via detail screen");
-        if (mounted) {
-           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("Asset returned successfully")),
-          );
-          // Refresh details
-          ref.read(assetDetailsControllerProvider.notifier).loadAssetDetails(widget.asset.id);
-        }
-      } catch (e) {
-         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text("Error: $e")),
-          );
-        }
-      }
-    }
   }
 
   @override
@@ -131,20 +99,18 @@ class _AssetDetailsScreenState extends ConsumerState<AssetDetailsScreen> {
                     label: "Assigned Date",
                     value: asset.assignedDate.toString().split(' ')[0]),
               
-              if (asset.status == AssetStatus.assigned) ...[
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _returnAsset,
-                    icon: const Icon(Icons.assignment_return),
-                    label: const Text("Return to Stock"),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.orange,
-                    ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => _openActionDialog(asset),
+                  icon: const Icon(Icons.settings_suggest),
+                  label: const Text("Manage Status"),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFE53935),
                   ),
                 ),
-              ],
+              ),
             ],
           ),
           const SizedBox(height: 24),

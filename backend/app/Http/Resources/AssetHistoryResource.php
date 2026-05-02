@@ -14,27 +14,35 @@ class AssetHistoryResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $rawNotes = $this->notes ?? '';
-        $description = '';
-        $metadata = null;
-        $userNotes = '';
+        // 1. Prioritize native columns (Modern Format)
+        $metadata  = $this->metadata;
+        $userNotes = $this->notes;
 
-        // Parsing pattern: "Action Description | {json_metadata} | Optional User Comment"
-        $parts = explode(' | ', $rawNotes);
-        
-        if (count($parts) >= 2) {
-            $jsonPart = trim($parts[1]);
-            $decoded = json_decode($jsonPart, true);
-            if (json_last_error() === JSON_ERROR_NONE) {
-                $metadata = $decoded;
+        // 2. Backward Compatibility: Parse legacy pipe format if metadata is empty
+        if (empty($metadata)) {
+            $parts = explode(' | ', $this->notes ?? '');
+            
+            if (count($parts) >= 2) {
+                // Legacy metadata found in part 2
+                $decoded = json_decode(trim($parts[1]), true);
+                if (json_last_error() === JSON_ERROR_NONE) {
+                    $metadata = $decoded;
+                    
+                    // User notes found in part 3 OR inside the metadata array
+                    $userNotes = isset($parts[2]) ? trim($parts[2]) : ($metadata['notes'] ?? null);
+                }
             }
+        }
 
-            if (count($parts) >= 3) {
-                $userNotes = trim($parts[2]);
-            }
-        } else {
-            // Fallback for logs without the pipe format
-            $userNotes = $rawNotes;
+        // 3. Metadata Fallback: If notes are still empty, check inside metadata (Transition period)
+        if (empty($userNotes) && !empty($metadata)) {
+            $userNotes = $metadata['notes'] ?? null;
+        }
+
+        // 4. CLEAN METADATA: metadata MUST contain ONLY system-generated data
+        if (is_array($metadata)) {
+            unset($metadata['notes']);
+            unset($metadata['user_notes']);
         }
 
         // Resolve Type, Title and Description
@@ -49,13 +57,15 @@ class AssetHistoryResource extends JsonResource
             'notes'        => $userNotes, // Pure user input
             'assigned_to'  => $this->resolveAssignedTo($metadata),
             'metadata'     => $metadata,
-            'raw_notes'    => $rawNotes,
+            'raw_notes'    => $this->notes,
             'performed_by' => $this->relationLoaded('user') && $this->user ? [
                 'id'        => $this->user->id,
                 'full_name' => "{$this->user->first_name} {$this->user->last_name}",
                 'email'     => $this->user->email,
             ] : null,
-            'timestamp'    => $this->created_at?->toIso8601String(),
+            'timestamp'    => $this->created_at instanceof \Carbon\Carbon
+                ? $this->created_at->toIso8601String()
+                : $this->created_at,
         ];
     }
 

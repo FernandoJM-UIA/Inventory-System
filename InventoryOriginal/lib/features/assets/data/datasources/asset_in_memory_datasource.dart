@@ -251,4 +251,64 @@ class AssetInMemoryDataSource implements AssetDataSource {
       ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
     return sortedLogs.take(limit).toList();
   }
+
+  @override
+  Future<void> changeStatus({
+    required String assetId,
+    required String status,
+    String? assignedTo,
+    String? notes,
+  }) async {
+    final index = _assets.indexWhere((a) => a.id == assetId);
+    if (index != -1) {
+      final asset = _assets[index];
+      AssetStatus newStatus;
+      switch (status) {
+        case 'available':
+          newStatus = AssetStatus.available;
+          break;
+        case 'assigned':
+          newStatus = AssetStatus.assigned;
+          break;
+        case 'maintenance':
+          newStatus = AssetStatus.maintenance;
+          break;
+        case 'lost':
+          newStatus = AssetStatus.lost;
+          break;
+        case 'writtenOff':
+          newStatus = AssetStatus.writtenOff;
+          break;
+        default:
+          newStatus = AssetStatus.available;
+      }
+
+      _assets[index] = AssetModel(
+        id: asset.id,
+        name: asset.name,
+        serialNumber: asset.serialNumber,
+        uiaNumber: asset.uiaNumber,
+        sectionId: asset.sectionId,
+        locationId: asset.locationId,
+        unitOfMeasureId: asset.unitOfMeasureId,
+        status: newStatus,
+        assignedUserId: assignedTo,
+        authorizerName: asset.authorizerName,
+        assignedDate: newStatus == AssetStatus.assigned ? DateTime.now() : null,
+        deadlineDate: asset.deadlineDate,
+        imageUrl: asset.imageUrl,
+        createdAt: asset.createdAt,
+        customNotes: notes ?? asset.customNotes,
+      );
+
+      _historyLogs.add(AssetHistoryLogModel(
+        id: 'LOG-${DateTime.now().millisecondsSinceEpoch}',
+        assetId: assetId,
+        action: newStatus == AssetStatus.assigned ? AssetAction.assigned : (newStatus == AssetStatus.available ? AssetAction.returned : AssetAction.updated),
+        performedByUserId: 'CURRENT-USER',
+        timestamp: DateTime.now(),
+        notes: notes ?? 'Status changed to $status',
+      ));
+    }
+  }
 }

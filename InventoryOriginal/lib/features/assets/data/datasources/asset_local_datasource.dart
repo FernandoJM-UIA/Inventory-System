@@ -252,4 +252,48 @@ class AssetLocalDataSource implements AssetDataSource {
     logs.sort((a, b) => b.timestamp.compareTo(a.timestamp));
     return logs.take(limit).toList();
   }
+
+  @override
+  Future<void> changeStatus({
+    required String assetId,
+    required String status,
+    String? assignedTo,
+    String? notes,
+  }) async {
+    final assets = await getAssets();
+    final index = assets.indexWhere((a) => a.id == assetId);
+    if (index != -1) {
+      final asset = assets[index];
+      
+      AssetStatus newStatus;
+      switch (status) {
+        case 'available': newStatus = AssetStatus.available; break;
+        case 'assigned': newStatus = AssetStatus.assigned; break;
+        case 'maintenance': newStatus = AssetStatus.maintenance; break;
+        case 'lost': newStatus = AssetStatus.lost; break;
+        case 'writtenOff': newStatus = AssetStatus.writtenOff; break;
+        default: newStatus = AssetStatus.available;
+      }
+
+      assets[index] = AssetModel(
+        id: asset.id,
+        name: asset.name,
+        serialNumber: asset.serialNumber,
+        uiaNumber: asset.uiaNumber,
+        sectionId: asset.sectionId,
+        locationId: asset.locationId,
+        unitOfMeasureId: asset.unitOfMeasureId,
+        status: newStatus,
+        assignedUserId: assignedTo,
+        authorizerName: asset.authorizerName,
+        assignedDate: newStatus == AssetStatus.assigned ? DateTime.now() : null,
+        deadlineDate: asset.deadlineDate,
+        imageUrl: asset.imageUrl,
+        createdAt: asset.createdAt,
+        customNotes: notes ?? asset.customNotes,
+      );
+      
+      await _saveAssets(assets);
+    }
+  }
 }

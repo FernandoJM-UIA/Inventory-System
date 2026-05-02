@@ -24,4 +24,10 @@ abstract class AssetRepository {
   Future<Map<String, int>> getAssetStats();
   Future<List<AssetHistoryLog>> getHistoryByUserId(String userId);
   Future<List<AssetHistoryLog>> getRecentHistory({int limit = 5});
+  Future<void> changeAssetStatus({
+    required String assetId,
+    required String status,
+    String? assignedTo,
+    String? notes,
+  });
 }

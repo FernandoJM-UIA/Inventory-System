@@ -10,6 +10,7 @@ import '../../../../core/providers/network_providers.dart';
 import '../controllers/asset_controller.dart';
 import '../controllers/history_controller.dart';
 import '../controllers/asset_details_controller.dart';
+import '../controllers/asset_action_controller.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../../core/services/scanner_service.dart';
 
@@ -49,6 +50,11 @@ final historyControllerProvider = StateNotifierProvider<HistoryController, Histo
 final assetDetailsControllerProvider = StateNotifierProvider<AssetDetailsController, AssetDetailsState>((ref) {
   final repository = ref.watch(assetRepositoryProvider);
   return AssetDetailsController(repository);
+});
+
+final assetActionControllerProvider = StateNotifierProvider<AssetActionController, AssetActionState>((ref) {
+  final repository = ref.watch(assetRepositoryProvider);
+  return AssetActionController(repository, ref);
 });
 
 final userHistoryControllerProvider = StateNotifierProvider<HistoryController, HistoryState>((ref) {

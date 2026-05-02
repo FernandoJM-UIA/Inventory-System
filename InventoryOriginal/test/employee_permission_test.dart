@@ -83,6 +83,13 @@ class FakeAssetRepository implements AssetRepository {
   @override Future<void> returnAsset(String assetId, String notes) async {}
   @override Future<void> updateAsset(Asset asset) async {}
   @override Future<void> updateAssetStatus(String assetId, AssetStatus newStatus, String notes) async {}
+  @override
+  Future<void> changeAssetStatus({
+    required String assetId,
+    required String status,
+    String? assignedTo,
+    String? notes,
+  }) async {}
 }
 
 class FakeUserRepository implements UserRepository {

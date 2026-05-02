@@ -188,12 +188,11 @@ class AssetService
                 $asset->id,
                 $actor->id,
                 'status_changed',
-                $this->buildHistoryNote($previousStatus, $newStatus, $persistedNote, $assignmentContext),
+                $persistedNote,
                 [
                     'previous_status' => $previousStatus,
                     'new_status'      => $newStatus,
-                    'assigned_to'     => $assignmentContext['assigned_to'] ?? null,
-                    'notes'           => $persistedNote,   // ← notes in metadata
+                    'assigned_to_id'  => $assignmentContext['assigned_to'] ?? null,
                 ]
             );
 
@@ -353,27 +352,20 @@ class AssetService
 
     /**
      * Internal audit log writer.
-     *
-     * $notes  — human-readable string summary
-     * $metadata — structured JSON appended after the note
      */
     private function logHistory(
         string $assetId,
         string $userId,
         string $action,
-        string $notes,
+        ?string $notes = null,
         array  $metadata = []
     ): void {
-        $finalNotes = $notes;
-        if (!empty($metadata)) {
-            $finalNotes .= ' | ' . json_encode($metadata);
-        }
-
         AssetHistoryLog::create([
             'asset_id'     => $assetId,
             'performed_by' => $userId,
             'action'       => $action,
-            'notes'        => $finalNotes,
+            'notes'        => $notes,      // Pure user note
+            'metadata'     => $metadata,   // Structured JSON
         ]);
     }
 }

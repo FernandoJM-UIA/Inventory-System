@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/asset.dart';
+import '../controllers/asset_action_controller.dart';
 import '../providers/asset_providers.dart';
 import '../../../../core/presentation/widgets/searchable_selection_sheet.dart';
 import '../../../../features/auth/domain/entities/user.dart';
@@ -21,7 +22,6 @@ class _AssetActionDialogState extends ConsumerState<AssetActionDialog> {
   final _notesController = TextEditingController();
   final _assignedUserController = TextEditingController(); // Stores User ID
   String _assignedUserName = ''; // Stores User Name for display
-  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -50,43 +50,63 @@ class _AssetActionDialogState extends ConsumerState<AssetActionDialog> {
       return;
     }
 
-    setState(() => _isSubmitting = true);
     try {
-      final controller = ref.read(assetControllerProvider.notifier);
+      final actionController = ref.read(assetActionControllerProvider.notifier);
       
-      if (_selectedStatus == AssetStatus.assigned) {
-         await controller.batchAssignAssets(
-           [widget.asset.id], 
-           _assignedUserController.text, 
-           null, // No deadline for now in this simple dialog
-           _notesController.text
-         );
-      } else {
-        await controller.updateAssetStatus(
-              widget.asset.id,
-              _selectedStatus,
-              _notesController.text,
-            );
+      String statusString;
+      switch (_selectedStatus) {
+        case AssetStatus.available: statusString = 'available'; break;
+        case AssetStatus.assigned: statusString = 'assigned'; break;
+        case AssetStatus.maintenance: statusString = 'maintenance'; break;
+        case AssetStatus.lost: statusString = 'lost'; break;
+        case AssetStatus.writtenOff: statusString = 'writtenOff'; break;
       }
-      
-      if (mounted) {
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Asset status updated successfully'),
-            backgroundColor: Colors.green,
-          ),
+
+      if (_selectedStatus == AssetStatus.assigned) {
+        await actionController.assignAsset(
+          assetId: widget.asset.id,
+          userId: _assignedUserController.text,
+          notes: _notesController.text,
         );
+      } else if (_selectedStatus == AssetStatus.available) {
+        await actionController.returnAsset(
+          assetId: widget.asset.id,
+          notes: _notesController.text,
+        );
+      } else if (_selectedStatus == AssetStatus.maintenance) {
+        await actionController.setMaintenance(
+          assetId: widget.asset.id,
+          notes: _notesController.text,
+        );
+      } else {
+        await actionController.generalStatusUpdate(
+          assetId: widget.asset.id,
+          status: statusString,
+          notes: _notesController.text,
+        );
+      }
+
+      if (mounted) {
+        final state = ref.read(assetActionControllerProvider);
+        if (state is AssetActionSuccess) {
+           Navigator.pop(context);
+           ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.message),
+              backgroundColor: Colors.green,
+            ),
+          );
+        } else if (state is AssetActionError) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(state.message), backgroundColor: Colors.red),
+          );
+        }
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
         );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isSubmitting = false);
       }
     }
   }
@@ -268,7 +288,7 @@ class _AssetActionDialogState extends ConsumerState<AssetActionDialog> {
                 const SizedBox(width: 16),
                 Expanded(
                   child: FilledButton(
-                    onPressed: _isSubmitting ? null : _submit,
+                    onPressed: ref.watch(assetActionControllerProvider) is AssetActionLoading ? null : _submit,
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFFE53935),
                       padding: const EdgeInsets.symmetric(vertical: 16),
@@ -276,7 +296,7 @@ class _AssetActionDialogState extends ConsumerState<AssetActionDialog> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: _isSubmitting
+                    child: ref.watch(assetActionControllerProvider) is AssetActionLoading
                         ? const SizedBox(
                             width: 20,
                             height: 20,

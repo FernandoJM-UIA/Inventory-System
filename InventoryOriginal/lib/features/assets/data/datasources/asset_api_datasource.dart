@@ -135,4 +135,22 @@ class AssetApiDataSource implements AssetDataSource {
   Future<void> logHistoryBatch(List<AssetHistoryLogModel> logs) async {
     // History logs are usually created automatically by backend services
   }
+
+  @override
+  Future<void> changeStatus({
+    required String assetId,
+    required String status,
+    String? assignedTo,
+    String? notes,
+  }) async {
+    final response = await _apiClient.dio.put(
+      '/assets/$assetId/status',
+      data: {
+        'status': status,
+        if (assignedTo != null) 'assigned_to': assignedTo,
+        if (notes != null) 'notes': notes,
+      },
+    );
+    ApiResponseHandler.unwrap(response.data);
+  }
 }

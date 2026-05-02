@@ -20,4 +20,10 @@ abstract class AssetDataSource {
   Future<List<AssetHistoryLogModel>> getRecentHistory({int limit = 5});
   Future<void> logHistory(AssetHistoryLogModel log);
   Future<void> logHistoryBatch(List<AssetHistoryLogModel> logs); // Batch log
+  Future<void> changeStatus({
+    required String assetId,
+    required String status,
+    String? assignedTo,
+    String? notes,
+  });
 }

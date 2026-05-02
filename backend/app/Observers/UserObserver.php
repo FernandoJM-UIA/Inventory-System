@@ -48,15 +48,16 @@ class UserObserver
 
                 // Log History (Standard Format)
                 \App\Models\AssetHistoryLog::create([
-                    'asset_id' => $asset->id,
+                    'asset_id'     => $asset->id,
                     'performed_by' => null, // System action
-                    'action' => 'status_changed',
-                    'notes' => "Status changed from '{$previousStatus}' to '{$newStatus}'. Auto-returned: User soft-deleted. | " . json_encode([
-                        'previous_status' => $previousStatus,
-                        'new_status'      => $newStatus,
-                        'assigned_to'     => $user->id,
-                        'notes'           => 'Auto-returned: User soft-deleted',
-                    ]),
+                    'action'       => 'status_changed',
+                    'notes'        => 'Auto-returned: User soft-deleted',
+                    'metadata'     => [
+                        'previous_status'  => $previousStatus,
+                        'new_status'       => $newStatus,
+                        'assigned_to_id'   => $user->id,
+                        'assigned_to_name' => "{$user->first_name} {$user->last_name}",
+                    ],
                 ]);
             }
         });
