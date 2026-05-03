@@ -28,6 +28,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // ── Asset Endpoints ───────────────────────────────────────────────────
     Route::get('/assets',             [AssetController::class, 'index'])  ->middleware('permission:asset.view|asset.view.team|asset.view.own');
     Route::get('/assets/{asset}',     [AssetController::class, 'show'])   ->middleware('permission:asset.view|asset.view.team|asset.view.own');
+    Route::post('/assets/bulk-status',[AssetController::class, 'bulkStatus'])->middleware('permission:asset.change_status');
     Route::post('/assets',            [AssetController::class, 'store'])  ->middleware('permission:asset.create');
     Route::put('/assets/{asset}',     [AssetController::class, 'update']) ->middleware('permission:asset.update');
     Route::delete('/assets/{asset}',  [AssetController::class, 'destroy'])->middleware('permission:asset.delete');

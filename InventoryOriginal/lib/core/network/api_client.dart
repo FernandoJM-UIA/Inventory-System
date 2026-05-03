@@ -10,7 +10,7 @@ class ApiClient {
 
   ApiClient(TokenStorage tokenStorage)
       : dio = Dio(BaseOptions(
-          baseUrl: 'http://192.168.1.97:8000/api',
+          baseUrl: 'http://192.168.1.71:8000/api',
           headers: {
             'Accept': 'application/json',
             'Content-Type': 'application/json',

@@ -158,6 +158,57 @@ class AssetController extends Controller
         }
     }
 
+    // ─── POST /api/assets/bulk-status ──────────────────────────────────────────
+
+    public function bulkStatus(\App\Http\Requests\Asset\BulkAssetStatusRequest $request): JsonResponse
+    {
+        $actor = $request->user();
+
+        // Must have permission to change status
+        if (!$actor->hasPermission('asset.change_status')) {
+            return $this->error('Forbidden. You do not have permission to change asset status.', 403);
+        }
+
+        // Scope resolution (matching changeStatus)
+        $meta            = $this->permissionService->getDirectPermissionMeta($actor, 'asset.change_status');
+        $allowedStatuses = $meta['allowed_statuses'] ?? [];
+
+        if ($meta['scope'] !== null) {
+            $scope = $meta['scope'];
+        } elseif ($actor->hasPermission('asset.view')) {
+            $scope = 'all';
+        } elseif ($actor->hasPermission('asset.view.team')) {
+            $scope = 'team';
+        } else {
+            $scope = 'own';
+        }
+
+        $assignmentContext = [];
+        if ($request->status === 'assigned') {
+            $assignmentContext = [
+                'assigned_to'     => $request->assigned_to_id,
+                'return_deadline' => $request->return_deadline,
+                'notes'           => $request->notes,
+            ];
+        }
+
+        try {
+            $bulkResult = $this->assetService->bulkChangeStatus(
+                $request->asset_ids,
+                $request->status,
+                $actor,
+                $request->notes,
+                $scope,
+                $allowedStatuses,
+                $assignmentContext
+            );
+
+            return $this->success($bulkResult, 'Bulk operation completed');
+        } catch (\Exception $e) {
+            return $this->error('A critical system error occurred during bulk operation: ' . $e->getMessage(), 500);
+        }
+    }
+
     // ─── PUT /api/assets/{asset}/status ─────────────────────────────────────
 
     public function changeStatus(ChangeAssetStatusRequest $request, Asset $asset): JsonResponse

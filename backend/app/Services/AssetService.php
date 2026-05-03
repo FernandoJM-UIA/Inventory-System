@@ -229,6 +229,123 @@ class AssetService
     }
 
     /**
+     * Bulk update status for multiple assets with partial success support.
+     *
+     * @param array $assetIds
+     * @param string $status
+     * @param User $actor
+     * @param string|null $notes
+     * @param string $scope
+     * @param array $allowedStatuses
+     * @param array $assignmentContext
+     * @return array Detailed results of the bulk operation
+     */
+    public function bulkChangeStatus(
+        array $assetIds,
+        string $status,
+        User $actor,
+        ?string $notes,
+        string $scope = 'own',
+        array $allowedStatuses = [],
+        array $assignmentContext = []
+    ): array {
+        // Fetch ALL requested assets to check existence and scope later, but do not fail globally if some are missing.
+        $assets = Asset::whereIn('id', $assetIds)->get()->keyBy('id');
+        $scopedAssets = $this->scopedAssetsQuery($actor)->whereIn('id', $assetIds)->pluck('id')->toArray();
+
+        $results = [];
+        $processedCount = 0;
+        $failedCount = 0;
+
+        foreach ($assetIds as $assetId) {
+            $asset = $assets->get($assetId);
+
+            if (!$asset) {
+                $results[] = [
+                    'asset_id' => $assetId,
+                    'status'   => 'failed',
+                    'reason'   => 'Asset not found.'
+                ];
+                $failedCount++;
+                continue;
+            }
+
+            if (!in_array($assetId, $scopedAssets, true)) {
+                $results[] = [
+                    'asset_id' => $assetId,
+                    'status'   => 'failed',
+                    'reason'   => 'You do not have permission to modify this asset.'
+                ];
+                $failedCount++;
+                continue;
+            }
+
+            try {
+                // AssetService::changeStatus automatically handles scoping, existing assignments, and history logs
+                // Note: changeStatus wraps its own operations in a transaction for the SINGLE asset.
+                $this->changeStatus(
+                    $asset,
+                    $status,
+                    $actor,
+                    $notes,
+                    $scope,
+                    $allowedStatuses,
+                    $assignmentContext
+                );
+
+                $results[] = [
+                    'asset_id' => $assetId,
+                    'status'   => 'success'
+                ];
+                $processedCount++;
+            } catch (\InvalidArgumentException $e) {
+                $results[] = [
+                    'asset_id' => $assetId,
+                    'status'   => 'failed',
+                    'reason'   => $e->getMessage()
+                ];
+                $failedCount++;
+            } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+                $results[] = [
+                    'asset_id' => $assetId,
+                    'status'   => 'failed',
+                    'reason'   => $e->getMessage()
+                ];
+                $failedCount++;
+            } catch (\Illuminate\Database\QueryException $e) {
+                if ($e->getCode() === '23505') { // Postgres Unique Violation
+                    $results[] = [
+                        'asset_id' => $assetId,
+                        'status'   => 'failed',
+                        'reason'   => 'Concurrency Conflict: This asset already has an active assignment.'
+                    ];
+                } else {
+                    $results[] = [
+                        'asset_id' => $assetId,
+                        'status'   => 'failed',
+                        'reason'   => 'Database error occurred.'
+                    ];
+                }
+                $failedCount++;
+            } catch (\Exception $e) {
+                $results[] = [
+                    'asset_id' => $assetId,
+                    'status'   => 'failed',
+                    'reason'   => 'An unexpected error occurred.'
+                ];
+                $failedCount++;
+            }
+        }
+
+        return [
+            'total'     => count($assetIds),
+            'processed' => $processedCount,
+            'failed'    => $failedCount,
+            'results'   => $results
+        ];
+    }
+
+    /**
      * Delete an asset with safety guards.
      *
      * @param Asset $asset
