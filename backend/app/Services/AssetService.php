@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use App\Events\AssetCreated;
 use App\Events\AssetUpdated;
+use App\Services\AssetStatusTransitionService;
 
 class AssetService
 {
@@ -116,6 +117,13 @@ class AssetService
         // ── 1. No-op guard ────────────────────────────────────────────────
         if ($asset->status === $newStatus) {
             throw new \InvalidArgumentException("Asset is already '{$newStatus}'.");
+        }
+
+        // ── 1b. Business rule transition guard ────────────────────────────
+        if (!AssetStatusTransitionService::isValidTransition($asset->status, $newStatus)) {
+            throw new \InvalidArgumentException(
+                AssetStatusTransitionService::invalidTransitionMessage($asset->status, $newStatus)
+            );
         }
 
         // ── 2. allowed_statuses restriction ────────────────────────────────

@@ -305,7 +305,7 @@ class AssetController extends Controller
         }
 
         $logs = $asset->historyLogs()
-            ->with(['user:id,first_name,last_name,email', 'targetUser:id,first_name,last_name,email'])
+            ->with(['asset:id,name', 'user:id,first_name,last_name,email', 'targetUser:id,first_name,last_name,email'])
             ->orderByDesc('created_at')
             ->get();
 

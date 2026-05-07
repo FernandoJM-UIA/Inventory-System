@@ -235,7 +235,7 @@ class UserController extends Controller
                   ->orWhere('performed_by', $user->id)
                   ->orWhere('metadata->assigned_to_id', $user->id);
             })
-            ->with(['asset.category', 'user:id,first_name,last_name,email', 'targetUser:id,first_name,last_name,email'])
+            ->with(['asset:id,name', 'asset.category', 'user:id,first_name,last_name,email', 'targetUser:id,first_name,last_name,email'])
             ->orderByDesc('created_at')
             ->paginate(15);
 

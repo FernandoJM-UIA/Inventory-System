@@ -50,6 +50,33 @@ extension AssetBulkActionExt on AssetBulkAction {
       case AssetBulkAction.lost: return Colors.blueGrey;
     }
   }
+
+  /// Valid source statuses for this action, matching the backend transition matrix.
+  Set<AssetStatus> get validSourceStatuses {
+    switch (this) {
+      case AssetBulkAction.assign:
+        return {AssetStatus.available};
+      case AssetBulkAction.available:
+        return {AssetStatus.assigned, AssetStatus.maintenance, AssetStatus.lost};
+      case AssetBulkAction.maintenance:
+        return {AssetStatus.available, AssetStatus.assigned};
+      case AssetBulkAction.lost:
+        return {AssetStatus.available, AssetStatus.assigned, AssetStatus.maintenance};
+    }
+  }
+
+  String get emptyStateMessage {
+    switch (this) {
+      case AssetBulkAction.assign:
+        return 'No available assets to assign.';
+      case AssetBulkAction.available:
+        return 'No assigned, maintenance, or lost assets to return.';
+      case AssetBulkAction.maintenance:
+        return 'No available or assigned assets to send to maintenance.';
+      case AssetBulkAction.lost:
+        return 'No assets eligible to mark as lost.';
+    }
+  }
 }
 
 class AssetActionScreen extends ConsumerStatefulWidget {
@@ -354,25 +381,28 @@ class _AssetActionScreenState extends ConsumerState<AssetActionScreen> {
                                     ),
                                     contentPadding: const EdgeInsets.symmetric(vertical: 4),
                                   ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          _selectedUserId != null
-                                              ? userState.users.firstWhere((u) => u.id == _selectedUserId, orElse: () => userState.users.first).fullName
-                                              : 'Choose a user...',
-                                          style: TextStyle(
-                                            fontWeight: _selectedUserId != null ? FontWeight.w500 : FontWeight.normal,
-                                            color: _selectedUserId != null ? Colors.black87 : Colors.grey[600],
-                                            fontSize: 16,
+                                  child: (() {
+                                    final selectedUser = _selectedUserId != null
+                                        ? userState.users.where((u) => u.id == _selectedUserId).firstOrNull
+                                        : null;
+                                    return Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            selectedUser?.fullName ?? 'Choose a user...',
+                                            style: TextStyle(
+                                              fontWeight: selectedUser != null ? FontWeight.w500 : FontWeight.normal,
+                                              color: selectedUser != null ? Colors.black87 : Colors.grey[600],
+                                              fontSize: 16,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
                                           ),
-                                          overflow: TextOverflow.ellipsis,
                                         ),
-                                      ),
-                                      const Icon(Icons.keyboard_arrow_down, color: Colors.grey),
-                                    ],
-                                  ),
+                                        const Icon(Icons.keyboard_arrow_down, color: Colors.grey),
+                                      ],
+                                    );
+                                  })()
                                 ),
                               )
                             : userState is UserLoading
@@ -421,18 +451,18 @@ class _AssetActionScreenState extends ConsumerState<AssetActionScreen> {
                           : assetState is AssetLoaded
                               ? Builder(builder: (context) {
                                   final filtered = assetState.assets.where((a) {
+                                    final matchesTransition = _selectedAction.validSourceStatuses.contains(a.status);
                                     final matchesSearch = _assetSearch.isEmpty ||
                                         a.name.toLowerCase().contains(_assetSearch) ||
                                         a.serialNumber.toLowerCase().contains(_assetSearch) ||
                                         a.uiaNumber.toLowerCase().contains(_assetSearch);
-                                    // For assign/return, show available assets; for others show all non-assigned
-                                    return matchesSearch;
+                                    return matchesTransition && matchesSearch;
                                   }).toList();
 
                                   if (filtered.isEmpty) {
-                                    return const Padding(
-                                      padding: EdgeInsets.all(32.0),
-                                      child: Center(child: Text('No assets found.')),
+                                    return Padding(
+                                      padding: const EdgeInsets.all(32.0),
+                                      child: Center(child: Text(_selectedAction.emptyStateMessage)),
                                     );
                                   }
 
