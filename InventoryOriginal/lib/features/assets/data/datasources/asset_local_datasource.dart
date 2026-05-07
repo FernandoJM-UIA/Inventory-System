@@ -5,6 +5,7 @@ import '../../domain/entities/asset.dart';
 
 import '../models/asset_model.dart';
 import '../models/asset_history_log_model.dart';
+import '../models/bulk_status_result_model.dart';
 import 'asset_datasource.dart';
 
 class AssetLocalDataSource implements AssetDataSource {
@@ -299,5 +300,16 @@ class AssetLocalDataSource implements AssetDataSource {
       
       await _saveAssets(assets);
     }
+  }
+
+  @override
+  Future<BulkStatusResultModel> bulkChangeStatus({
+    required List<String> assetIds,
+    required String status,
+    String? assignedTo,
+    String? returnDeadline,
+    String? notes,
+  }) async {
+    throw UnimplementedError('Use AssetApiDataSource for bulk operations');
   }
 }

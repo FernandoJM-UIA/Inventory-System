@@ -1,6 +1,7 @@
 import '../../domain/entities/asset.dart';
 import '../models/asset_model.dart';
 import '../models/asset_history_log_model.dart';
+import '../../domain/entities/bulk_status_result.dart';
 
 abstract class AssetDataSource {
   Future<List<AssetModel>> getAssets({
@@ -25,6 +26,14 @@ abstract class AssetDataSource {
     required String assetId,
     required String status,
     String? assignedTo,
+    String? notes,
+  });
+  
+  Future<BulkStatusResult> bulkChangeStatus({
+    required List<String> assetIds,
+    required String status,
+    String? assignedTo,
+    String? returnDeadline,
     String? notes,
   });
 }

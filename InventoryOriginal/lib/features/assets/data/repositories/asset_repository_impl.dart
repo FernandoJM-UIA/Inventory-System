@@ -1,6 +1,7 @@
 import '../../../../core/errors/failures.dart';
 import '../../domain/entities/asset.dart';
 import '../../domain/entities/asset_history_log.dart';
+import '../../domain/entities/bulk_status_result.dart';
 import '../../domain/repositories/asset_repository.dart';
 import '../datasources/asset_datasource.dart';
 import '../models/asset_model.dart';
@@ -155,51 +156,23 @@ class AssetRepositoryImpl implements AssetRepository {
   }
 
   @override
-  Future<void> batchAssignAssets(List<String> assetIds, String userId, DateTime? deadline, String notes) async {
+  Future<BulkStatusResult> bulkUpdateStatus({
+    required List<String> assetIds,
+    required String status,
+    String? assignedTo,
+    String? returnDeadline,
+    String? notes,
+  }) async {
     try {
-      final currentUser = await authRepository.getCurrentUser();
-      if (currentUser == null) throw const ServerFailure('User not logged in');
-
-      for (final assetId in assetIds) {
-        // 1. Get current asset
-        final assets = await dataSource.getAssets();
-        final assetModel = assets.firstWhere((a) => a.id == assetId);
-        final asset = assetModel.toEntity();
-
-        // 2. Update Asset
-        final updatedAsset = Asset(
-          id: asset.id,
-          name: asset.name,
-          serialNumber: asset.serialNumber,
-          uiaNumber: asset.uiaNumber,
-          sectionId: asset.sectionId,
-          locationId: asset.locationId,
-          unitOfMeasureId: asset.unitOfMeasureId,
-          status: AssetStatus.assigned,
-          assignedUserId: userId,
-          assignedDate: DateTime.now(),
-          deadlineDate: deadline,
-          imageUrl: asset.imageUrl,
-          createdAt: asset.createdAt,
-          customNotes: asset.customNotes,
-        );
-        
-        await dataSource.updateAsset(AssetModel.fromEntity(updatedAsset));
-
-        // 3. Log History
-        final log = AssetHistoryLog(
-          id: const Uuid().v4(),
-          assetId: asset.id,
-          action: AssetAction.assigned,
-          performedByUserId: currentUser.id,
-          targetUserId: userId,
-          timestamp: DateTime.now(),
-          notes: notes.isNotEmpty ? 'Batch Assignment: $notes' : 'Batch Assignment',
-        );
-        await logHistory(log);
-      }
+      return await dataSource.bulkChangeStatus(
+        assetIds: assetIds,
+        status: status,
+        assignedTo: assignedTo,
+        returnDeadline: returnDeadline,
+        notes: notes,
+      );
     } catch (e) {
-      throw const ServerFailure('Failed to batch assign assets');
+      throw const ServerFailure('Failed to bulk update asset status');
     }
   }
 

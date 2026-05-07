@@ -1,46 +1,25 @@
 import 'dart:async';
 import 'package:inventory_ibero/features/assets/domain/entities/asset.dart';
 import 'package:inventory_ibero/features/assets/domain/entities/asset_history_log.dart';
+import 'package:inventory_ibero/features/assets/domain/entities/bulk_status_result.dart';
 import 'package:inventory_ibero/features/assets/domain/repositories/asset_repository.dart';
 
 class AssetRepositoryMock implements AssetRepository {
   @override
-  Future<void> batchAssignAssets(List<String> assetIds, String userId, DateTime? deadline, String notes) async {
+  Future<BulkStatusResult> bulkUpdateStatus({
+    required List<String> assetIds,
+    required String status,
+    String? assignedTo,
+    String? returnDeadline,
+    String? notes,
+  }) async {
     await Future.delayed(const Duration(milliseconds: 500));
-    for (final id in assetIds) {
-      final index = _assets.indexWhere((a) => a.id == id);
-      if (index != -1) {
-        final asset = _assets[index];
-        _assets[index] = Asset(
-          id: asset.id,
-          name: asset.name,
-          serialNumber: asset.serialNumber,
-          uiaNumber: asset.uiaNumber,
-          sectionId: asset.sectionId,
-          locationId: asset.locationId,
-          unitOfMeasureId: asset.unitOfMeasureId,
-          status: AssetStatus.assigned,
-          assignedUserId: userId,
-          authorizerName: asset.authorizerName,
-          assignedDate: DateTime.now(),
-          deadlineDate: deadline,
-          imageUrl: asset.imageUrl,
-          createdAt: asset.createdAt,
-          customNotes: notes.isNotEmpty ? notes : asset.customNotes,
-        );
-        
-        _history.add(AssetHistoryLog(
-          id: 'log-${DateTime.now().millisecondsSinceEpoch}-$id',
-          assetId: id,
-          action: AssetAction.assigned,
-          timestamp: DateTime.now(),
-          performedByUserId: 'admin',
-          targetUserId: userId,
-          notes: notes,
-        ));
-      }
-    }
-    _emit();
+    return BulkStatusResult(
+      total: assetIds.length,
+      processed: assetIds.length,
+      failed: 0,
+      results: assetIds.map((id) => BulkStatusItem(assetId: id, status: 'success')).toList(),
+    );
   }
 
   @override

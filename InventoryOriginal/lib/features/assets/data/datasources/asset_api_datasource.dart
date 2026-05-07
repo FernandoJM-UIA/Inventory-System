@@ -4,6 +4,7 @@ import '../../../../core/network/api_response_handler.dart';
 import '../../domain/entities/asset.dart';
 import '../models/asset_model.dart';
 import '../models/asset_history_log_model.dart';
+import '../models/bulk_status_result_model.dart';
 import 'asset_datasource.dart';
 
 class AssetApiDataSource implements AssetDataSource {
@@ -155,5 +156,27 @@ class AssetApiDataSource implements AssetDataSource {
       },
     );
     ApiResponseHandler.unwrap(response.data);
+  }
+
+  @override
+  Future<BulkStatusResultModel> bulkChangeStatus({
+    required List<String> assetIds,
+    required String status,
+    String? assignedTo,
+    String? returnDeadline,
+    String? notes,
+  }) async {
+    final response = await _apiClient.dio.post(
+      '/assets/bulk-status',
+      data: {
+        'asset_ids': assetIds,
+        'status': status,
+        if (assignedTo != null) 'assigned_to_id': assignedTo,
+        if (returnDeadline != null) 'return_deadline': returnDeadline,
+        if (notes != null) 'notes': notes,
+      },
+    );
+    final data = ApiResponseHandler.unwrap(response.data);
+    return BulkStatusResultModel.fromJson(data);
   }
 }

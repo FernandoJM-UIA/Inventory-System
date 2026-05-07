@@ -3,6 +3,7 @@ import 'package:inventory_ibero/features/assets/domain/entities/asset.dart';
 import 'package:inventory_ibero/features/assets/domain/entities/asset_history_log.dart';
 import 'package:inventory_ibero/features/assets/data/models/asset_model.dart';
 import 'package:inventory_ibero/features/assets/data/models/asset_history_log_model.dart';
+import 'package:inventory_ibero/features/assets/data/models/bulk_status_result_model.dart';
 import 'package:inventory_ibero/features/assets/data/datasources/asset_datasource.dart';
 
 class AssetInMemoryDataSource implements AssetDataSource {
@@ -312,5 +313,16 @@ class AssetInMemoryDataSource implements AssetDataSource {
         notes: notes ?? 'Status changed to $status',
       ));
     }
+  }
+
+  @override
+  Future<BulkStatusResultModel> bulkChangeStatus({
+    required List<String> assetIds,
+    required String status,
+    String? assignedTo,
+    String? returnDeadline,
+    String? notes,
+  }) async {
+    throw UnimplementedError('Use AssetApiDataSource for bulk operations');
   }
 }

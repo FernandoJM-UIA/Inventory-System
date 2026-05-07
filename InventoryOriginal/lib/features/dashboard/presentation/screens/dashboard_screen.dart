@@ -7,7 +7,7 @@ import '../../../../features/auth/presentation/providers/auth_providers.dart';
 import '../../../../features/auth/presentation/controllers/auth_controller.dart';
 import '../../../../features/auth/domain/entities/user.dart';
 
-import 'package:inventory_ibero/features/assets/presentation/screens/asset_assignment_screen.dart';
+import 'package:inventory_ibero/features/assets/presentation/screens/asset_action_screen.dart';
 
 import 'package:inventory_ibero/features/settings/presentation/screens/settings_screen.dart';
 import 'dashboard_home_screen.dart';
@@ -26,7 +26,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     const DashboardHomeScreen(),
     const AssetListScreen(), // Removed ValueKey/SearchQuery dependency for now to simplify
     const UserListScreen(),
-    const AssetAssignmentScreen(),
+    const AssetActionScreen(),
     const SettingsScreen(),
   ];
 
@@ -62,7 +62,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       const DashboardHomeScreen(),
       const AssetListScreen(), // Assets
       const UserListScreen(), // Placeholder for Users
-      const AssetAssignmentScreen(), // Assign
+      const AssetActionScreen(), // Assign
       const SettingsScreen(), // Placeholder for Settings
     ];
 

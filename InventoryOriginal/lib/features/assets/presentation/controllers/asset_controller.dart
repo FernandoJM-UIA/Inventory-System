@@ -2,6 +2,7 @@ import 'dart:developer' as dev;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/asset.dart';
 import '../../domain/entities/asset_history_log.dart';
+import '../../domain/entities/bulk_status_result.dart';
 import '../../domain/entities/scan_result.dart';
 import '../../domain/repositories/asset_repository.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -163,14 +164,22 @@ class AssetController extends StateNotifier<AssetState> {
     }
   }
 
-  Future<void> batchAssignAssets(List<String> assetIds, String userId, DateTime? deadline, String notes) async {
-    try {
-      await _repository.batchAssignAssets(assetIds, userId, deadline, notes);
-      // Repo handles individual history logging for each assignment
-      await loadAssets();
-    } catch (e) {
-      state = AssetError(e.toString());
-    }
+  Future<BulkStatusResult> bulkUpdateStatus({
+    required List<String> assetIds,
+    required String status,
+    String? assignedTo,
+    String? returnDeadline,
+    String? notes,
+  }) async {
+    final result = await _repository.bulkUpdateStatus(
+      assetIds: assetIds,
+      status: status,
+      assignedTo: assignedTo,
+      returnDeadline: returnDeadline,
+      notes: notes,
+    );
+    await loadAssets();
+    return result;
   }
 
   Future<void> returnAsset(String assetId, String notes) async {

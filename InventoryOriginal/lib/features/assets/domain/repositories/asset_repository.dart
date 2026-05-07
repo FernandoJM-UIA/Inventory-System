@@ -1,5 +1,6 @@
 import '../entities/asset.dart';
 import '../entities/asset_history_log.dart';
+import '../entities/bulk_status_result.dart';
 
 abstract class AssetRepository {
   Future<List<Asset>> getAssets({
@@ -17,7 +18,13 @@ abstract class AssetRepository {
   Future<List<AssetHistoryLog>> getAssetHistory(String assetId);
   Future<void> logHistory(AssetHistoryLog log);
   Future<void> logHistoryBatch(List<AssetHistoryLog> logs); // Batch Log
-  Future<void> batchAssignAssets(List<String> assetIds, String userId, DateTime? deadline, String notes);
+  Future<BulkStatusResult> bulkUpdateStatus({
+    required List<String> assetIds,
+    required String status,
+    String? assignedTo,
+    String? returnDeadline,
+    String? notes,
+  });
   Future<void> returnAsset(String assetId, String notes);
   Future<void> updateAssetStatus(String assetId, AssetStatus newStatus, String notes);
   Future<List<Asset>> getAssetsByUserId(String userId);
