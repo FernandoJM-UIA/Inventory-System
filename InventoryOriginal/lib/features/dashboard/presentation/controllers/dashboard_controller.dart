@@ -1,58 +1,24 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../assets/domain/entities/asset.dart';
-import '../../../assets/presentation/providers/asset_providers.dart';
-import '../../../assets/presentation/controllers/asset_controller.dart';
+import '../../domain/repositories/dashboard_repository.dart';
 import './dashboard_state.dart';
 
 class DashboardController extends StateNotifier<DashboardState> {
-  final Ref ref;
+  final DashboardRepository _repository;
 
-  DashboardController(this.ref) : super(const DashboardState()) {
-    _init();
+  DashboardController(this._repository) : super(const DashboardState()) {
+    loadOverview();
   }
 
-  void _init() {
-    // Listen to the stream of assets and update stats automatically
-    // Listen to the asset controller state
-    ref.listen<AssetState>(
-      assetControllerProvider,
-      (prev, next) {
-        if (next is AssetLoaded) {
-          _calculateStats(next.assets);
-        } else if (next is AssetInitial) {
-          // Trigger load if initial
-          ref.read(assetControllerProvider.notifier).loadAssets();
-        }
-      },
-      fireImmediately: true,
-    );
-  }
-
-  void _calculateStats(List<Asset> assets) {
-    if (assets.isEmpty) {
+  Future<void> loadOverview() async {
+    state = state.copyWith(isLoading: true, errorMessage: null);
+    try {
+      final overview = await _repository.getOverview();
+      state = DashboardState.fromOverview(overview);
+    } catch (e) {
       state = state.copyWith(
-        totalAssets: 0,
-        assignedAssets: 0,
-        availableAssets: 0,
-        maintenanceAssets: 0,
         isLoading: false,
+        errorMessage: 'Failed to load dashboard metrics.',
       );
-      return;
     }
-
-    final assignedCount =
-        assets.where((a) => a.status == AssetStatus.assigned).length;
-    final availableCount =
-        assets.where((a) => a.status == AssetStatus.available).length;
-    final maintenanceCount =
-        assets.where((a) => a.status == AssetStatus.maintenance).length;
-
-    state = state.copyWith(
-      totalAssets: assets.length,
-      assignedAssets: assignedCount,
-      availableAssets: availableCount,
-      maintenanceAssets: maintenanceCount,
-      isLoading: false,
-    );
   }
 }

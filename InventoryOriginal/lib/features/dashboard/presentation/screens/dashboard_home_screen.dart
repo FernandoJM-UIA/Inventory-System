@@ -1,19 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:inventory_ibero/features/assets/presentation/providers/asset_providers.dart';
 import 'package:inventory_ibero/features/auth/presentation/providers/auth_providers.dart';
 import 'package:inventory_ibero/features/auth/presentation/controllers/auth_controller.dart';
-import 'package:inventory_ibero/features/user_management/presentation/providers/user_providers.dart';
 import 'package:inventory_ibero/features/auth/domain/entities/user.dart';
 
-import 'package:intl/intl.dart';
 import 'package:inventory_ibero/features/assets/domain/entities/asset_history_log.dart';
-import 'package:inventory_ibero/features/assets/domain/entities/asset.dart';
-
 import 'package:inventory_ibero/features/assets/domain/entities/scan_result.dart';
 import 'package:inventory_ibero/features/assets/presentation/screens/asset_list_screen.dart';
 import 'package:inventory_ibero/features/assets/presentation/screens/asset_form_screen.dart';
-import 'package:inventory_ibero/features/assets/presentation/controllers/asset_controller.dart';
+import 'package:inventory_ibero/features/assets/presentation/providers/asset_providers.dart';
+import 'package:inventory_ibero/features/dashboard/presentation/widgets/dashboard_activity_item.dart';
+
+import '../controllers/dashboard_controller_provider.dart';
+import '../controllers/dashboard_state.dart';
 
 class DashboardHomeScreen extends ConsumerStatefulWidget {
   const DashboardHomeScreen({super.key});
@@ -23,75 +22,36 @@ class DashboardHomeScreen extends ConsumerStatefulWidget {
 }
 
 class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
-  Map<String, int> _stats = {
-    'total': 0,
-    'assigned': 0,
-    'available': 0,
-    'maintenance': 0,
-  };
   List<AssetHistoryLog> _recentHistory = [];
-  bool _isLoading = true;
+  bool _historyLoading = true;
 
   @override
   void initState() {
     super.initState();
-    _loadStats();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadRecentHistory());
   }
 
-  Future<void> _loadStats() async {
+  Future<void> _loadRecentHistory() async {
     try {
-      final authState = ref.read(authControllerProvider);
-      final user = authState is AuthAuthenticated ? authState.user : null;
-      final isEmployee = user != null && user.role == UserRole.employee;
-
-      Map<String, int> stats;
-      List<AssetHistoryLog> history;
-      int userCount = 0;
-
-      if (isEmployee) {
-        // Employee View: Only their assets
-        final assets = await ref.read(assetRepositoryProvider).getAssetsByUserId(user!.id);
-        stats = {
-          'total': assets.length,
-          'assigned': assets.where((a) => a.status == AssetStatus.assigned).length, 
-          // Employees likely only see 'assigned' to them, but maybe they have some 'available' if they can return? 
-          // Usually they just have 'assigned'.
-          'available': 0, 
-          'maintenance': assets.where((a) => a.status == AssetStatus.maintenance).length,
-        };
-        
-        // History: Only for their assets
-        // We might need a repo method for this, or just filter client side if list is small. 
-        // `getHistoryByUserId` exists in repo.
-        history = await ref.read(assetRepositoryProvider).getHistoryByUserId(user.id);
-        // Take top 5
-        if (history.length > 5) history = history.sublist(0, 5);
-
-      } else {
-        // Admin/Guest View
-        stats = await ref.read(assetRepositoryProvider).getAssetStats();
-        final users = await ref.read(userRepositoryProvider).getUsers();
-        userCount = users.length;
-        history = await ref.read(assetRepositoryProvider).getRecentHistory();
-      }
-      
+      final dataSource = ref.read(dashboardApiDataSourceProvider);
+      final history = await dataSource.getRecentActivity(limit: 8);
       if (mounted) {
         setState(() {
-          _stats = stats;
-          _stats['users'] = userCount;
           _recentHistory = history;
-          _isLoading = false;
+          _historyLoading = false;
         });
       }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
+    } catch (_) {
+      if (mounted) setState(() => _historyLoading = false);
     }
   }
-  
+
+  Future<void> _refresh() async {
+    setState(() => _historyLoading = true);
+    await ref.read(dashboardControllerProvider.notifier).loadOverview();
+    await _loadRecentHistory();
+  }
+
   void _showSettingsModal(BuildContext context) {
     showModalBottomSheet(
       context: context,
@@ -186,30 +146,22 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
   Future<void> _handleScan() async {
     final scanner = ref.read(scannerServiceProvider);
     final code = await scanner.scanBarcode(context);
-    
+
     if (code != null && mounted) {
-      // Use controller to scan and determine permission
       final result = await ref.read(assetControllerProvider.notifier).scanAsset(code);
 
       if (!mounted) return;
 
       switch (result.status) {
         case ScanStatus.authorized:
-           // Asset found and authorized -> Navigate to Details (or List with filter)
-           // The prompt says "Automatically redirect... to Asset Details Page"
-           // BUT we currently navigate to AssetListScreen filtered by code in the current implementation.
-           // Let's stick to the current flow but maybe enhance if we had a Details page available.
-           // Existing code: AssetListScreen(key: ValueKey(code), initialSearchQuery: code),
-           // Be nicer: show a toast/snackbar first?
-           ScaffoldMessenger.of(context).showSnackBar(
-             SnackBar(
-               content: Text(result.message), 
-               backgroundColor: Colors.green,
-               duration: const Duration(seconds: 1),
-              )
-           );
-           
-           Navigator.push(
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(result.message),
+              backgroundColor: Colors.green,
+              duration: const Duration(seconds: 1),
+            ),
+          );
+          Navigator.push(
             context,
             MaterialPageRoute(
               builder: (context) => Scaffold(
@@ -236,28 +188,25 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: Row(
+          title: const Row(
             children: [
-              const Icon(Icons.lock_outline, color: Colors.grey),
-              const SizedBox(width: 8),
-              const Text('Restricted Access'),
+              Icon(Icons.lock_outline, color: Colors.grey),
+              SizedBox(width: 8),
+              Text('Restricted Access'),
             ],
           ),
           content: Text('$message\n\nYou do not have permission to view this asset.'),
           actions: <Widget>[
-             TextButton(
+            TextButton(
               child: const Text('Scan Another'),
               onPressed: () {
                 Navigator.of(context).pop();
-                // Optionally trigger scan again immediately
-                _handleScan(); 
+                _handleScan();
               },
             ),
             TextButton(
               child: const Text('Close'),
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
+              onPressed: () => Navigator.of(context).pop(),
             ),
           ],
         );
@@ -270,12 +219,12 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: Row(
-             children: [
-               const Icon(Icons.error_outline, color: Color(0xFFE53935)),
-               const SizedBox(width: 8),
-               const Text('Asset Not Found'),
-             ],
+          title: const Row(
+            children: [
+              Icon(Icons.error_outline, color: Color(0xFFE53935)),
+              SizedBox(width: 8),
+              Text('Asset Not Found'),
+            ],
           ),
           content: Text('$message\n\nCode: $code'),
           actions: <Widget>[
@@ -288,19 +237,14 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
             ),
             TextButton(
               child: const Text('Cancel'),
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
+              onPressed: () => Navigator.of(context).pop(),
             ),
-            // Only Admin should see "Add Asset"? 
-            // The prompt for Employee explicitly says: "Provide an action button like: 'Scan Again'"
-            // It does NOT mention "Add Asset". 
-            // In the previous code, there was an "Add Asset" button.
-            // I should conditionally show it if user is Admin.
-            if (ref.read(authControllerProvider) is AuthAuthenticated && 
-                (ref.read(authControllerProvider) as AuthAuthenticated).user.role == UserRole.admin)
+            if (ref.read(authControllerProvider) is AuthAuthenticated &&
+                (ref.read(authControllerProvider) as AuthAuthenticated).user.role ==
+                    UserRole.admin)
               FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFFE53935)),
+                style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFE53935)),
                 child: const Text('Add Asset'),
                 onPressed: () {
                   Navigator.of(context).pop();
@@ -318,16 +262,10 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
     );
   }
 
-
   @override
   Widget build(BuildContext context) {
-    // Listen for asset changes to refresh stats
-    ref.listen<AssetState>(assetControllerProvider, (previous, next) {
-      if (next is AssetLoaded) {
-        _loadStats();
-      }
-    });
-
+    // ── Backend-driven metrics ─────────────────────────────────────────────
+    final dashState = ref.watch(dashboardControllerProvider);
     final authState = ref.watch(authControllerProvider);
     final user = authState is AuthAuthenticated ? authState.user : null;
 
@@ -335,7 +273,7 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
       backgroundColor: Colors.grey[50],
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: _loadStats,
+          onRefresh: _refresh,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
@@ -352,7 +290,7 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
                       ),
                 ),
                 const SizedBox(height: 16),
-                _buildStatsGrid(),
+                _buildStatsGrid(dashState),
                 const SizedBox(height: 24),
                 _buildQuickScanCard(),
                 const SizedBox(height: 24),
@@ -403,7 +341,9 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
               CircleAvatar(
                 radius: 24,
                 backgroundColor: Colors.grey[200],
-                backgroundImage: user?.photoUrl != null ? NetworkImage(user!.photoUrl!) : null,
+                backgroundImage: user?.photoUrl != null
+                    ? NetworkImage(user!.photoUrl!)
+                    : null,
                 child: user?.photoUrl == null
                     ? const Icon(Icons.person, color: Colors.grey)
                     : null,
@@ -428,10 +368,17 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
     );
   }
 
-  Widget _buildStatsGrid() {
-    if (_isLoading) {
+  Widget _buildStatsGrid(DashboardState state) {
+    if (state.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
+
+    if (state.errorMessage != null) {
+      return Center(
+        child: Text(state.errorMessage!, style: const TextStyle(color: Colors.red)),
+      );
+    }
+
     return GridView.count(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -442,41 +389,46 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
       children: [
         _StatCard(
           title: "Total Assets",
-          value: "${_stats['total']}",
+          value: "${state.totalAssets}",
           icon: Icons.inventory_2,
           color: Colors.blue,
           backgroundColor: Colors.white,
         ),
         _StatCard(
           title: "Assigned",
-          value: "${_stats['assigned']}",
+          value: "${state.assignedAssets}",
           icon: Icons.person,
           color: Colors.green,
           backgroundColor: Colors.white,
         ),
         _StatCard(
           title: "Available",
-          value: "${_stats['available']}",
+          value: "${state.availableAssets}",
           icon: Icons.check_circle,
           color: Colors.orange,
           backgroundColor: Colors.white,
         ),
         _StatCard(
           title: "Maintenance",
-          value: "${_stats['maintenance']}",
+          value: "${state.maintenanceAssets}",
           icon: Icons.build,
           color: const Color(0xFFE53935),
           backgroundColor: Colors.white,
-          isAlert: true,
-          onTap: () {
-             // Navigate to maintenance list if needed
-          },
+          isAlert: state.maintenanceAssets > 0,
+          onTap: () {},
         ),
         _StatCard(
           title: "Total Users",
-          value: "${_stats['users'] ?? 0}",
+          value: "${state.totalUsers}",
           icon: Icons.people,
           color: Colors.purple,
+          backgroundColor: Colors.white,
+        ),
+        _StatCard(
+          title: "Ops Today",
+          value: "${state.operationsToday}",
+          icon: Icons.flash_on,
+          color: Colors.teal,
           backgroundColor: Colors.white,
         ),
       ],
@@ -546,6 +498,10 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
   }
 
   Widget _buildRecentActivityList() {
+    if (_historyLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
     if (_recentHistory.isEmpty) {
       return Container(
         padding: const EdgeInsets.all(24),
@@ -565,75 +521,9 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
 
     return Column(
       children: _recentHistory.map((log) {
-        return Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: ListTile(
-            leading: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: _getActionColor(log.action).withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(_getActionIcon(log.action), color: _getActionColor(log.action)),
-            ),
-            title: Text(
-              _getActionTitle(log.action),
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            subtitle: Text(
-              '${DateFormat('MMM d, h:mm a').format(log.timestamp)} • ${log.notes}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          ),
-        );
+        return DashboardActivityItem(log: log);
       }).toList(),
     );
-  }
-
-  Color _getActionColor(AssetAction action) {
-    switch (action) {
-      case AssetAction.created: return Colors.green;
-      case AssetAction.assigned: return Colors.blue;
-      case AssetAction.returned: return Colors.orange;
-      case AssetAction.maintenance: return Colors.red;
-      case AssetAction.audit: return Colors.purple;
-      case AssetAction.updated: return Colors.teal;
-    }
-  }
-
-  IconData _getActionIcon(AssetAction action) {
-    switch (action) {
-      case AssetAction.created: return Icons.add_circle_outline;
-      case AssetAction.assigned: return Icons.assignment_ind_outlined;
-      case AssetAction.returned: return Icons.assignment_return_outlined;
-      case AssetAction.maintenance: return Icons.build_circle_outlined;
-      case AssetAction.audit: return Icons.fact_check_outlined;
-      case AssetAction.updated: return Icons.edit_outlined;
-    }
-  }
-
-  String _getActionTitle(AssetAction action) {
-    switch (action) {
-      case AssetAction.created: return 'Asset Created';
-      case AssetAction.assigned: return 'Assigned';
-      case AssetAction.returned: return 'Returned';
-      case AssetAction.maintenance: return 'Maintenance';
-      case AssetAction.audit: return 'Audit';
-      case AssetAction.updated: return 'Updated';
-    }
   }
 }
 
@@ -671,7 +561,9 @@ class _StatCard extends StatelessWidget {
               offset: const Offset(0, 4),
             ),
           ],
-          border: isAlert ? Border.all(color: color.withValues(alpha: 0.3), width: 1) : null,
+          border: isAlert
+              ? Border.all(color: color.withValues(alpha: 0.3), width: 1)
+              : null,
         ),
         child: Padding(
           padding: const EdgeInsets.all(12.0),

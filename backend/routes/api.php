@@ -24,6 +24,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // ── Dashboard ─────────────────────────────────────────────────────────
     Route::get('/dashboard/overview', [DashboardController::class, 'overview'])
         ->middleware('permission:asset.view|asset.view.team|asset.view.own');
+    Route::get('/dashboard/activity', [DashboardController::class, 'recentActivity'])
+        ->middleware('permission:asset.view|asset.view.team|asset.view.own');
 
     // ── Asset Endpoints ───────────────────────────────────────────────────
     Route::get('/assets',             [AssetController::class, 'index'])  ->middleware('permission:asset.view|asset.view.team|asset.view.own');

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\AssetHistoryResource;
+use App\Models\AssetHistoryLog;
 use App\Models\User;
 use App\Services\AssetService;
 use App\Traits\ApiResponse;
@@ -39,13 +41,49 @@ class DashboardController extends Controller
             $totalUsers = User::where('manager_id', $user->id)->count() + 1; // Team + self
         }
 
+        // 4. Today's operations — scoped to visible assets
+        $visibleAssetIds = (clone $baseQuery)->select('id');
+        $operationsToday = AssetHistoryLog::whereIn('asset_id', $visibleAssetIds)
+            ->whereDate('created_at', today())
+            ->count();
+
         return $this->success([
-            'total_assets' => $totalAssets,
-            'assigned_assets' => $assignedAssets,
-            'available_assets' => $availableAssets,
+            'total_assets'       => $totalAssets,
+            'assigned_assets'    => $assignedAssets,
+            'available_assets'   => $availableAssets,
             'maintenance_assets' => $maintenanceAssets,
-            'lost_assets' => $lostAssets,
-            'total_users' => $totalUsers,
+            'lost_assets'        => $lostAssets,
+            'total_users'        => $totalUsers,
+            'operations_today'   => $operationsToday,
         ]);
+    }
+
+    /**
+     * GET /api/dashboard/activity
+     * Returns recent activity logs scoped to the user's visible assets.
+     * Reuses AssetHistoryResource for full structured semantics (title, description, type, icon).
+     */
+    public function recentActivity(Request $request): JsonResponse
+    {
+        $user  = $request->user();
+        $limit = (int) $request->query('limit', 10);
+
+        // Scope to assets visible to this user (same logic as /assets list)
+        $visibleAssetIds = $this->assetService->scopedAssetsQuery($user)->select('id');
+
+        $logs = AssetHistoryLog::whereIn('asset_id', $visibleAssetIds)
+            ->with([
+                'asset:id,name',
+                'user:id,first_name,last_name,email',
+                'targetUser:id,first_name,last_name,email',
+            ])
+            ->orderByDesc('created_at')
+            ->limit($limit)
+            ->get();
+
+        return $this->success(
+            AssetHistoryResource::collection($logs),
+            'Recent activity retrieved successfully'
+        );
     }
 }

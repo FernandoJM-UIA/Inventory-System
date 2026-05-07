@@ -119,14 +119,19 @@ class AssetApiDataSource implements AssetDataSource {
 
   @override
   Future<List<AssetHistoryLogModel>> getHistoryByUserId(String userId) async {
-    // This endpoint might not exist directly, but we can filter assets or call a specific user endpoint
-    // Fallback or implementation depends on backend.
-    return [];
+    final response = await _apiClient.dio.get('/users/$userId/history');
+    final unwrapped = ApiResponseHandler.unwrap(response.data);
+    // Backend returns paginated response with 'data' key
+    final List items = (unwrapped is Map && unwrapped.containsKey('data') && unwrapped['data'] is List)
+        ? unwrapped['data'] as List
+        : (unwrapped is List ? unwrapped : []);
+    return items.map((json) => AssetHistoryLogModel.fromJson(json)).toList();
   }
 
   @override
   Future<List<AssetHistoryLogModel>> getRecentHistory({int limit = 5}) async {
-    // For listing task, we can return empty or hit a specific dashboard endpoint if it exists
+    // Delegates to getHistoryByUserId — caller supplies userId from auth state.
+    // Screen passes current user ID directly, so we return empty here (unused path).
     return [];
   }
 
