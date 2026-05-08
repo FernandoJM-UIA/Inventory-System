@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:inventory_ibero/features/auth/presentation/providers/auth_providers.dart';
 import 'package:inventory_ibero/features/auth/presentation/controllers/auth_controller.dart';
-import 'package:inventory_ibero/features/auth/domain/entities/user.dart';
+import 'package:inventory_ibero/features/auth/presentation/providers/auth_providers.dart';
+import 'package:inventory_ibero/features/assets/presentation/providers/asset_providers.dart';
 
 import 'package:inventory_ibero/features/assets/domain/entities/asset_history_log.dart';
 import 'package:inventory_ibero/features/assets/domain/entities/scan_result.dart';
 import 'package:inventory_ibero/features/assets/presentation/screens/asset_list_screen.dart';
 import 'package:inventory_ibero/features/assets/presentation/screens/asset_form_screen.dart';
-import 'package:inventory_ibero/features/assets/presentation/providers/asset_providers.dart';
 import 'package:inventory_ibero/features/dashboard/presentation/widgets/dashboard_activity_item.dart';
+
+import 'package:inventory_ibero/core/auth/authorization_service.dart';
+import 'package:inventory_ibero/core/auth/app_permissions.dart';
 
 import '../controllers/dashboard_controller_provider.dart';
 import '../controllers/dashboard_state.dart';
@@ -239,9 +241,7 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
               child: const Text('Cancel'),
               onPressed: () => Navigator.of(context).pop(),
             ),
-            if (ref.read(authControllerProvider) is AuthAuthenticated &&
-                (ref.read(authControllerProvider) as AuthAuthenticated).user.role ==
-                    UserRole.admin)
+            if (ref.read(authorizationServiceProvider).can(AppPermissions.assetCreate))
               FilledButton(
                 style: FilledButton.styleFrom(
                     backgroundColor: const Color(0xFFE53935)),

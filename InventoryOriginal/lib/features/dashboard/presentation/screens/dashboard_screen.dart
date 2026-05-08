@@ -5,11 +5,11 @@ import 'package:inventory_ibero/features/user_management/presentation/screens/us
 import '../../../../features/auth/presentation/screens/login_screen.dart';
 import '../../../../features/auth/presentation/providers/auth_providers.dart';
 import '../../../../features/auth/presentation/controllers/auth_controller.dart';
-import '../../../../features/auth/domain/entities/user.dart';
-
 import 'package:inventory_ibero/features/assets/presentation/screens/asset_action_screen.dart';
 
 import 'package:inventory_ibero/features/settings/presentation/screens/settings_screen.dart';
+import 'package:inventory_ibero/core/auth/authorization_service.dart';
+import 'package:inventory_ibero/core/auth/app_permissions.dart';
 import 'dashboard_home_screen.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
@@ -22,21 +22,11 @@ class DashboardScreen extends ConsumerStatefulWidget {
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   int _selectedIndex = 0;
 
-  List<Widget> get _allScreens => [
-    const DashboardHomeScreen(),
-    const AssetListScreen(), // Removed ValueKey/SearchQuery dependency for now to simplify
-    const UserListScreen(),
-    const AssetActionScreen(),
-    const SettingsScreen(),
-  ];
-
-  Future<void> _onItemTapped(int index, bool isGuest) async {
+  void _onItemTapped(int index) {
     setState(() {
       _selectedIndex = index;
     });
   }
-
-
 
   @override
   Widget build(BuildContext context) {
@@ -50,31 +40,50 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       }
     });
 
-    final authState = ref.watch(authControllerProvider);
-    final user = authState is AuthAuthenticated ? authState.user : null;
-
-    final isGuest = authState is! AuthAuthenticated;
-    final isAdmin = !isGuest && (authState as AuthAuthenticated).user.role == UserRole.admin;
+    final authService = ref.watch(authorizationServiceProvider);
     
-    // Define screens based on role
-    // Default screens (Guest/Standard)
-    final List<Widget> _allScreens = [
-      const DashboardHomeScreen(),
-      const AssetListScreen(), // Assets
-      const UserListScreen(), // Placeholder for Users
-      const AssetActionScreen(), // Assign
-      const SettingsScreen(), // Placeholder for Settings
-    ];
+    final List<Widget> currentScreens = [];
+    final List<BottomNavigationBarItem> navItems = [];
 
-    final currentScreens = isGuest 
-        ? [const DashboardHomeScreen(), const AssetListScreen()] // Guest: Home, Assets
-        : isAdmin 
-            ? _allScreens // Admin: Home, Assets, Users, Assign, Settings
-            : [const DashboardHomeScreen(), const AssetListScreen()]; // Employee (Standard): Home, Assets (Assign removed per request)
+    // Home is always available
+    currentScreens.add(const DashboardHomeScreen());
+    navItems.add(const BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: 'Home'));
+
+    // Assets
+    if (authService.canAny([AppPermissions.assetView, AppPermissions.assetViewOwn, AppPermissions.assetViewTeam])) {
+      currentScreens.add(const AssetListScreen());
+      navItems.add(const BottomNavigationBarItem(icon: Icon(Icons.inventory_2_outlined), label: 'Assets'));
+    }
+
+    // Users
+    if (authService.canAny([AppPermissions.userView, AppPermissions.userViewOwn, AppPermissions.userViewTeam])) {
+      currentScreens.add(const UserListScreen());
+      navItems.add(const BottomNavigationBarItem(icon: Icon(Icons.people_outline), label: 'Users'));
+    }
+
+    // Assign (Asset Actions)
+    if (authService.can(AppPermissions.assetChangeStatus)) {
+      currentScreens.add(const AssetActionScreen());
+      navItems.add(const BottomNavigationBarItem(icon: Icon(Icons.playlist_add_check), label: 'Assign'));
+    }
+
+    // Settings
+    final canViewSettings = authService.canAny([
+      AppPermissions.categoryView, AppPermissions.unitView, AppPermissions.locationView,
+      AppPermissions.buildingView, AppPermissions.levelView, AppPermissions.departmentView,
+      AppPermissions.roleAssign, AppPermissions.userViewPermissions,
+    ]) || authService.canAll([AppPermissions.assetCreate, AppPermissions.userCreate]);
+
+    if (canViewSettings) {
+      currentScreens.add(const SettingsScreen());
+      navItems.add(const BottomNavigationBarItem(icon: Icon(Icons.settings), label: 'Settings'));
+    }
+
+    final safeIndex = _selectedIndex >= currentScreens.length ? 0 : _selectedIndex;
 
     return Scaffold(
       body: IndexedStack(
-        index: _selectedIndex,
+        index: safeIndex,
         children: currentScreens,
       ),
       bottomNavigationBar: Container(
@@ -88,8 +97,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ],
         ),
         child: BottomNavigationBar(
-          currentIndex: _selectedIndex,
-          onTap: (index) => _onItemTapped(index, isGuest),
+          currentIndex: safeIndex,
+          onTap: _onItemTapped,
           type: BottomNavigationBarType.fixed,
           backgroundColor: Colors.white,
           selectedItemColor: const Color(0xFFE53935), // Red accent
@@ -98,34 +107,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
           unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
           elevation: 0,
-          items: [
-            const BottomNavigationBarItem(
-              icon: Icon(Icons.home_rounded),
-              label: 'Home',
-            ),
-            const BottomNavigationBarItem(
-              icon: Icon(Icons.inventory_2_outlined),
-              label: 'Assets',
-            ),
-            if (isAdmin) ...[
-               const BottomNavigationBarItem(
-                icon: Icon(Icons.people_outline),
-                label: 'Users',
-              ),
-              const BottomNavigationBarItem(
-                icon: Icon(Icons.playlist_add_check),
-                label: 'Assign',
-              ),
-               const BottomNavigationBarItem(
-                icon: Icon(Icons.settings),
-                label: 'Settings',
-              ),
-            ] else if (!isGuest) ...[
-               // Non-admin, non-guest (Employee)
-               // Users, Settings, Assign, Additional Requirements -> Hidden/Removed
-               // So no additional items here.
-            ]
-          ],
+          items: navItems,
         ),
       ),
     );

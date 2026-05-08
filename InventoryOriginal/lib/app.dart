@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'features/auth/presentation/providers/auth_providers.dart';
-import 'features/auth/presentation/controllers/auth_controller.dart';
 import 'features/auth/presentation/screens/login_screen.dart';
-import 'features/auth/domain/entities/user.dart';
+import 'core/auth/authorization_service.dart';
+import 'core/auth/app_permissions.dart';
 import 'features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'features/assets/presentation/screens/asset_list_screen.dart';
 import 'features/user_management/presentation/screens/user_list_screen.dart';
@@ -15,7 +14,7 @@ class InventoryIberoApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final authState = ref.watch(authControllerProvider);
+    final authService = ref.watch(authorizationServiceProvider);
 
     return MaterialApp(
       title: "Inventory Ibero",
@@ -28,48 +27,58 @@ class InventoryIberoApp extends ConsumerWidget {
           elevation: 0,
         ),
       ),
-      home: _getHome(authState),
-      onGenerateRoute: (settings) => _generateRoute(settings, authState),
+      home: _getHome(authService),
+      onGenerateRoute: (settings) => _generateRoute(settings, authService),
     );
   }
 
-  Widget _getHome(AuthState state) {
-    if (state is AuthAuthenticated) {
+  Widget _getHome(AuthorizationService authService) {
+    if (authService.isAuthenticated) {
       return const DashboardScreen();
     }
     return const LoginScreen();
   }
 
-  Route<dynamic>? _generateRoute(RouteSettings settings, AuthState authState) {
+  Route<dynamic>? _generateRoute(RouteSettings settings, AuthorizationService authService) {
     // 1. Check Authentication
-    if (authState is! AuthAuthenticated) {
+    if (!authService.isAuthenticated) {
       return MaterialPageRoute(builder: (_) => const LoginScreen());
     }
 
-    final user = authState.user;
-
-    // 2. Define Routes & Check Roles
+    // 2. Define Routes & Check Permissions
     switch (settings.name) {
       case '/':
         return MaterialPageRoute(builder: (_) => const DashboardScreen());
       
       case '/assets':
+        if (!authService.canAny([AppPermissions.assetView, AppPermissions.assetViewOwn, AppPermissions.assetViewTeam])) {
+           return _accessDeniedRoute();
+        }
         return MaterialPageRoute(builder: (_) => const AssetListScreen());
 
       case '/users':
-        if (user.role != UserRole.admin) {
+        if (!authService.canAny([AppPermissions.userView, AppPermissions.userViewOwn, AppPermissions.userViewTeam])) {
           return _accessDeniedRoute();
         }
         return MaterialPageRoute(builder: (_) => const UserListScreen());
 
       case '/master-data':
-        if (user.role != UserRole.admin) {
+        if (!authService.canAny([
+          AppPermissions.categoryView, AppPermissions.unitView, AppPermissions.locationView,
+          AppPermissions.buildingView, AppPermissions.levelView, AppPermissions.departmentView,
+        ])) {
           return _accessDeniedRoute();
         }
         return MaterialPageRoute(builder: (_) => const MasterDataScreen());
 
       case '/settings':
-        if (user.role != UserRole.admin) {
+        final canViewSettings = authService.canAny([
+          AppPermissions.categoryView, AppPermissions.unitView, AppPermissions.locationView,
+          AppPermissions.buildingView, AppPermissions.levelView, AppPermissions.departmentView,
+          AppPermissions.roleAssign, AppPermissions.userViewPermissions,
+        ]) || authService.canAll([AppPermissions.assetCreate, AppPermissions.userCreate]);
+        
+        if (!canViewSettings) {
           return _accessDeniedRoute();
         }
         return MaterialPageRoute(builder: (_) => const SettingsScreen());

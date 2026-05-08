@@ -9,8 +9,8 @@ import 'package:inventory_ibero/features/master_data/presentation/providers/mast
 import 'package:inventory_ibero/features/master_data/domain/entities/master_data.dart';
 import '../controllers/user_controller.dart';
 import '../providers/user_providers.dart';
-import '../../../../features/auth/presentation/providers/auth_providers.dart';
-import '../../../../features/auth/presentation/controllers/auth_controller.dart';
+import '../../../../core/auth/authorization_service.dart';
+import '../../../../core/auth/app_permissions.dart';
 
 import 'user_form_screen.dart';
 import 'user_details_screen.dart';
@@ -125,9 +125,9 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
   @override
   Widget build(BuildContext context) {
     final userState = ref.watch(userControllerProvider);
-    final authState = ref.watch(authControllerProvider);
+    final authService = ref.watch(authorizationServiceProvider);
     
-    if (authState is AuthAuthenticated && authState.user.role == UserRole.guest) {
+    if (!authService.can(AppPermissions.userView)) {
       return const Scaffold(
         body: Center(
           child: Column(

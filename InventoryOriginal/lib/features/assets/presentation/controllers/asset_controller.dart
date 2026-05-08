@@ -1,4 +1,5 @@
 import 'dart:developer' as dev;
+import 'package:inventory_ibero/core/auth/app_permissions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/asset.dart';
 import '../../domain/entities/asset_history_log.dart';
@@ -7,7 +8,6 @@ import '../../domain/entities/scan_result.dart';
 import '../../domain/repositories/asset_repository.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
-import '../../../auth/domain/entities/user.dart';
 
 abstract class AssetState {
   const AssetState();
@@ -242,10 +242,10 @@ class AssetController extends StateNotifier<AssetState> {
          return const ScanResult(status: ScanStatus.restricted, message: "User not authenticated.");
       }
 
-      final isAdmin = user.role == UserRole.admin;
+      final canViewAll = user.can(AppPermissions.assetView);
       final isAssignedToUser = asset.assignedUserId == user.id;
 
-      if (isAdmin || isAssignedToUser) {
+      if (canViewAll || isAssignedToUser) {
         // 4. Authorized
         return ScanResult(
           status: ScanStatus.authorized,

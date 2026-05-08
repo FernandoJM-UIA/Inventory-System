@@ -44,6 +44,10 @@ class AuthApiDataSource implements AuthDataSource {
       'firstName': json['first_name'],
       'lastName': json['last_name'],
       'role': _extractPrimaryRole(json['roles']),
+      'allRoles': (json['roles'] as List? ?? []).map((r) => {
+        'id': r['id'],
+        'name': r['name'],
+      }).toList(),
       'employeeNumber': json['employee_number'],
       'photoUrl': json['profile_image_url'],
       'departmentId': json['department_id'],
@@ -57,16 +61,16 @@ class AuthApiDataSource implements AuthDataSource {
   /// Extracts the primary role name from the backend roles list
   String _extractPrimaryRole(dynamic rolesData) {
     if (rolesData is List && rolesData.isNotEmpty) {
-      final firstRole = rolesData.first;
-      if (firstRole is Map) {
-        final name = firstRole['name']?.toString().toLowerCase() ?? 'employee';
-        // Map backend names to frontend enum compatible strings
-        if (name == 'admin' || name == 'employee' || name == 'guest') {
-          return name;
-        }
-        // Handle variations like 'Supervisor' which might map to employee in the current simple enum
-        return 'employee';
-      }
+      // Prioritize admin, then supervisor, then others
+      final roleNames = rolesData
+          .map((r) => r['name']?.toString().toLowerCase() ?? '')
+          .toList();
+
+      if (roleNames.contains('admin')) return 'admin';
+      if (roleNames.contains('supervisor')) return 'supervisor';
+      if (roleNames.contains('auditor')) return 'auditor';
+      if (roleNames.contains('employee')) return 'employee';
+      if (roleNames.contains('guest')) return 'guest';
     }
     return 'employee';
   }

@@ -16,9 +16,8 @@ import '../widgets/asset_action_dialog.dart';
 import '../../../../core/presentation/widgets/processing_overlay.dart';
 
 import '../../../../core/services/export_service.dart';
-import '../../../../features/auth/presentation/providers/auth_providers.dart';
-import '../../../../features/auth/presentation/controllers/auth_controller.dart';
-import '../../../../features/auth/domain/entities/user.dart';
+import '../../../../core/auth/authorization_service.dart';
+import '../../../../core/auth/app_permissions.dart';
 
 class AssetListScreen extends ConsumerStatefulWidget {
   final String? initialSearchQuery;
@@ -233,8 +232,11 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
   @override
   Widget build(BuildContext context) {
     final assetState = ref.watch(assetControllerProvider);
-    final authState = ref.watch(authControllerProvider);
-    final isGuest = authState is AuthAuthenticated && authState.user.role == UserRole.guest;
+    final authService = ref.watch(authorizationServiceProvider);
+    final canCreate = authService.can(AppPermissions.assetCreate);
+    
+    // For legacy logic preservation:
+    final isGuest = !authService.isAuthenticated;
 
     return ProcessingOverlay(
       isVisible: _isProcessing,
@@ -484,8 +486,8 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                     return const Center(child: Text('No assets found.'));
                   }
                   return _isCardView
-                      ? _buildCardView(assetState.assets, isGuest)
-                      : _buildTableView(assetState.assets, isGuest);
+                      ? _buildCardView(assetState.assets, isGuest, authService)
+                      : _buildTableView(assetState.assets, isGuest, authService);
                 }
                 return const SizedBox.shrink();
               },
@@ -493,7 +495,7 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
           ),
         ],
       ),
-      floatingActionButton: (isGuest || (authState is AuthAuthenticated && authState.user.role == UserRole.employee))
+      floatingActionButton: !canCreate
           ? null
           : FloatingActionButton(
               heroTag: 'asset_list_fab',
@@ -513,7 +515,9 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
     );
   }
 
-  Widget _buildCardView(List<Asset> assets, bool isGuest) {
+  Widget _buildCardView(List<Asset> assets, bool isGuest, AuthorizationService authService) {
+    final canViewTeam = authService.can(AppPermissions.assetViewTeam);
+    final canDelete = authService.can(AppPermissions.assetDelete);
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: assets.length,
@@ -523,10 +527,10 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
           asset: asset,
           isGuest: isGuest,
           // Hide actions for Employee too
-          isEmployee: (ref.read(authControllerProvider) is AuthAuthenticated && (ref.read(authControllerProvider) as AuthAuthenticated).user.role == UserRole.employee),
+          isEmployee: !canViewTeam,
           isSelected: _selectedAssetIds.contains(asset.id),
           isSelectionMode: _isSelectionMode,
-          onLongPress: (isGuest || (ref.read(authControllerProvider) is AuthAuthenticated && (ref.read(authControllerProvider) as AuthAuthenticated).user.role == UserRole.employee)) ? null : () {
+          onLongPress: !canDelete ? null : () {
             setState(() {
               _isSelectionMode = true;
               _selectedAssetIds.add(asset.id);
@@ -574,7 +578,7 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
     );
   }
 
-  Widget _buildTableView(List<Asset> assets, bool isGuest) {
+  Widget _buildTableView(List<Asset> assets, bool isGuest, AuthorizationService authService) {
     if (assets.isEmpty) return const SizedBox.shrink();
 
     return LayoutBuilder(
