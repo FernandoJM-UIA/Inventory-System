@@ -10,9 +10,9 @@ class UnitOfMeasureModel extends UnitOfMeasure {
 
   factory UnitOfMeasureModel.fromJson(Map<String, dynamic> json) {
     return UnitOfMeasureModel(
-      id: json['id'],
-      name: json['name'],
-      abbreviation: json['abbreviation'],
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      abbreviation: json['abbreviation']?.toString() ?? '',
       isActive: json['isActive'] ?? true,
     );
   }

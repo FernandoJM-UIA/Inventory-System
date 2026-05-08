@@ -11,10 +11,10 @@ class LevelModel extends Level {
 
   factory LevelModel.fromJson(Map<String, dynamic> json) {
     return LevelModel(
-      id: json['id'],
-      name: json['name'],
-      description: json['description'],
-      rank: json['rank'] ?? 0,
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      description: json['description']?.toString(),
+      rank: json['rank'] is int ? json['rank'] : int.tryParse(json['rank']?.toString() ?? '0') ?? 0,
       isActive: json['isActive'] ?? true,
     );
   }

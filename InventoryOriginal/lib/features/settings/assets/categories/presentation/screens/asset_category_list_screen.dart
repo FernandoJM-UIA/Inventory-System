@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/asset_category_providers.dart';
 import 'asset_category_form_screen.dart';
+import '../../../../../../core/auth/app_permissions.dart';
+import '../../../../../../core/presentation/widgets/permission_gate.dart';
+
 
 class AssetCategoryListScreen extends ConsumerWidget {
   const AssetCategoryListScreen({super.key});
@@ -19,17 +22,21 @@ class AssetCategoryListScreen extends ConsumerWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const AssetCategoryFormScreen()),
-          );
-        },
-        backgroundColor: const Color(0xFFE53935),
-        child: const Icon(Icons.add),
+      floatingActionButton: PermissionGate(
+        permissions: const [AppPermissions.categoryCreate],
+        child: FloatingActionButton(
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AssetCategoryFormScreen()),
+            );
+          },
+          backgroundColor: const Color(0xFFE53935),
+          child: const Icon(Icons.add),
+        ),
       ),
       body: state.when(
+
         data: (categories) {
           if (categories.isEmpty) {
             return const Center(
@@ -71,59 +78,66 @@ class AssetCategoryListScreen extends ConsumerWidget {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      IconButton(
-                        icon: const Icon(Icons.edit, size: 20, color: Colors.blue),
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => AssetCategoryFormScreen(existingCategory: category),
-                            ),
-                          );
-                        },
+                      PermissionGate(
+                        permissions: const [AppPermissions.categoryUpdate],
+                        child: IconButton(
+                          icon: const Icon(Icons.edit, size: 20, color: Colors.blue),
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => AssetCategoryFormScreen(existingCategory: category),
+                              ),
+                            );
+                          },
+                        ),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.delete, size: 20, color: Colors.red),
-                        onPressed: () async {
-                          final confirm = await showDialog<bool>(
-                            context: context,
-                            builder: (context) => AlertDialog(
-                              title: const Text('Delete Category'),
-                              content: Text('Are you sure you want to delete "${category.name}"? This action cannot be undone.'),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(context, false),
-                                  child: const Text('Cancel'),
-                                ),
-                                TextButton(
-                                  onPressed: () => Navigator.pop(context, true),
-                                  style: TextButton.styleFrom(foregroundColor: Colors.red),
-                                  child: const Text('Delete'),
-                                ),
-                              ],
-                            ),
-                          );
+                      PermissionGate(
+                        permissions: const [AppPermissions.categoryDelete],
+                        child: IconButton(
+                          icon: const Icon(Icons.delete, size: 20, color: Colors.red),
+                          onPressed: () async {
+                            final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (context) => AlertDialog(
+                                title: const Text('Delete Category'),
+                                content: Text('Are you sure you want to delete "${category.name}"? This action cannot be undone.'),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(context, false),
+                                    child: const Text('Cancel'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(context, true),
+                                    style: TextButton.styleFrom(foregroundColor: Colors.red),
+                                    child: const Text('Delete'),
+                                  ),
+                                ],
+                              ),
+                            );
 
-                          if (confirm == true) {
-                            try {
-                              await ref.read(assetCategoryListControllerProvider.notifier).deleteCategory(category.id);
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Category deleted successfully')),
-                                );
-                              }
-                            } catch (e) {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Error deleting category: $e')),
-                                );
+                            if (confirm == true) {
+                              try {
+                                await ref.read(assetCategoryListControllerProvider.notifier).deleteCategory(category.id);
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Category deleted successfully')),
+                                  );
+                                }
+                              } catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Error deleting category: $e')),
+                                  );
+                                }
                               }
                             }
-                          }
-                        },
+                          },
+                        ),
                       ),
                     ],
                   ),
+
                   onTap: null,
                 ),
               );
@@ -131,7 +145,19 @@ class AssetCategoryListScreen extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, st) => Center(child: Text('Error: $e')),
+        error: (e, st) => Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('Error: $e'),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () => ref.read(assetCategoryListControllerProvider.notifier).loadCategories(),
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

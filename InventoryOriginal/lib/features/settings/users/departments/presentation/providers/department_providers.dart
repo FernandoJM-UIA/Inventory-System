@@ -3,10 +3,12 @@ import '../../domain/entities/department.dart';
 import '../../domain/repositories/department_repository.dart';
 import '../../data/datasources/department_datasource.dart';
 import '../../data/repositories/department_repository_impl.dart';
+import '../../../../../../core/providers/network_providers.dart';
+import '../../data/datasources/department_api_datasource.dart';
 
 // 1. Data Source
 final departmentDataSourceProvider = Provider<DepartmentDataSource>((ref) {
-  return DepartmentInMemoryDataSource();
+  return DepartmentApiDataSource(ref.watch(apiClientProvider));
 });
 
 // 2. Repository

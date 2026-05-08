@@ -10,9 +10,9 @@ class DepartmentModel extends Department {
 
   factory DepartmentModel.fromJson(Map<String, dynamic> json) {
     return DepartmentModel(
-      id: json['id'],
-      name: json['name'],
-      description: json['description'],
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      description: json['description']?.toString(),
       isActive: json['isActive'] ?? true,
     );
   }

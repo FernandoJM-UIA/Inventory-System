@@ -1,12 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../domain/entities/unit_of_measure.dart';
-import '../../domain/repositories/unit_repository.dart';
-import '../../data/datasources/unit_datasource.dart';
-import '../../data/repositories/unit_repository_impl.dart';
+import 'package:inventory_ibero/features/settings/assets/units/domain/entities/unit_of_measure.dart';
+import 'package:inventory_ibero/features/settings/assets/units/domain/repositories/unit_repository.dart';
+import 'package:inventory_ibero/features/settings/assets/units/data/datasources/unit_datasource.dart';
+import 'package:inventory_ibero/features/settings/assets/units/data/repositories/unit_repository_impl.dart';
+import 'package:inventory_ibero/core/providers/network_providers.dart';
+import 'package:inventory_ibero/features/settings/assets/units/data/datasources/unit_api_datasource.dart';
 
 // Datasource Provider
 final unitDatasourceProvider = Provider<UnitDatasource>((ref) {
-  return UnitInMemoryDatasource();
+  return UnitApiDataSource(ref.watch(apiClientProvider));
 });
 
 // Repository Provider

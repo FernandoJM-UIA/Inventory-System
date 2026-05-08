@@ -8,8 +8,11 @@ import '../../../assets/domain/entities/asset_history_log.dart';
 import '../../../assets/presentation/widgets/asset_action_dialog.dart';
 import '../../../assets/presentation/utils/history_visual_mapper.dart';
 import '../providers/user_providers.dart';
+import '../../../../core/auth/app_permissions.dart';
+import '../../../../core/presentation/widgets/permission_gate.dart';
 
 class UserDetailsScreen extends ConsumerStatefulWidget {
+
   final User user;
 
   const UserDetailsScreen({super.key, required this.user});
@@ -277,12 +280,16 @@ class _UserAssetCard extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(
-            onPressed: onReturn,
-            icon: const Icon(Icons.published_with_changes, color: Colors.orange),
-            tooltip: 'Update Status / Return',
+          PermissionGate(
+            permissions: const [AppPermissions.assetChangeStatus],
+            child: IconButton(
+              onPressed: onReturn,
+              icon: const Icon(Icons.published_with_changes, color: Colors.orange),
+              tooltip: 'Update Status / Return',
+            ),
           ),
         ],
+
       ),
     );
   }

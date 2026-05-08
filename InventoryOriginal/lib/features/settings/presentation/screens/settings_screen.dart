@@ -135,9 +135,12 @@ class SettingsScreen extends ConsumerWidget {
                 ],
               ),
             )
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: sections,
+          : RefreshIndicator(
+              onRefresh: () => authService.refreshPermissions(),
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: sections,
+              ),
             ),
     );
   }

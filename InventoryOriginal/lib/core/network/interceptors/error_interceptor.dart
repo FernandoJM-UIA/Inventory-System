@@ -10,6 +10,10 @@ class ErrorInterceptor extends Interceptor {
     if (response != null) {
       final statusCode = response.statusCode ?? 0;
       final data = response.data;
+      
+      // 📝 Log full response body for debugging
+      print('DIO_ERROR [${response.statusCode}] -> ${response.requestOptions.path}');
+      print('RESPONSE_BODY: $data');
 
       String message = 'Unexpected error occurred';
       Map<String, List<String>> errors = {};

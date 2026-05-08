@@ -8,6 +8,9 @@ import 'package:inventory_ibero/features/assets/presentation/widgets/asset_actio
 import 'package:inventory_ibero/features/assets/presentation/controllers/asset_details_controller.dart';
 import 'package:inventory_ibero/features/assets/domain/entities/asset_history_log.dart';
 import 'package:inventory_ibero/core/utils/date_formatter.dart';
+import '../../../../core/auth/app_permissions.dart';
+import '../../../../core/presentation/widgets/permission_gate.dart';
+
 
 class AssetDetailsScreen extends ConsumerStatefulWidget {
   final Asset asset;
@@ -50,18 +53,22 @@ class _AssetDetailsScreenState extends ConsumerState<AssetDetailsScreen> {
       appBar: AppBar(
         title: Text(asset.name),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.edit),
-            onPressed: () {
-               Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => AssetFormScreen(existingAsset: asset),
-                ),
-              );
-            },
+          PermissionGate(
+            permissions: const [AppPermissions.assetUpdate],
+            child: IconButton(
+              icon: const Icon(Icons.edit),
+              onPressed: () {
+                 Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => AssetFormScreen(existingAsset: asset),
+                  ),
+                );
+              },
+            ),
           ),
         ],
+
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
@@ -103,17 +110,21 @@ class _AssetDetailsScreenState extends ConsumerState<AssetDetailsScreen> {
                     value: asset.assignedDate.toString().split(' ')[0]),
               
               const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () => _openActionDialog(asset),
-                  icon: const Icon(Icons.settings_suggest),
-                  label: const Text("Manage Status"),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFE53935),
+              PermissionGate(
+                permissions: const [AppPermissions.assetChangeStatus],
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => _openActionDialog(asset),
+                    icon: const Icon(Icons.settings_suggest),
+                    label: const Text("Manage Status"),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFE53935),
+                    ),
                   ),
                 ),
               ),
+
             ],
           ),
           const SizedBox(height: 24),

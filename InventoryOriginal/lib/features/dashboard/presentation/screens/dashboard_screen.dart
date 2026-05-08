@@ -64,7 +64,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     // Assign (Asset Actions)
     if (authService.can(AppPermissions.assetChangeStatus)) {
       currentScreens.add(const AssetActionScreen());
-      navItems.add(const BottomNavigationBarItem(icon: Icon(Icons.playlist_add_check), label: 'Assign'));
+      navItems.add(const BottomNavigationBarItem(icon: Icon(Icons.playlist_add_check), label: 'Actions'));
     }
 
     // Settings

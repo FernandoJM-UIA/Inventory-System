@@ -10,10 +10,10 @@ class SectionModel extends Section {
 
   factory SectionModel.fromJson(Map<String, dynamic> json) {
     return SectionModel(
-      id: json['id'],
-      name: json['name'],
-      description: json['description'],
-      isActive: json['isActive'] ?? true,
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      description: json['description']?.toString(),
+      isActive: json['is_active'] == 1 || json['is_active'] == true,
     );
   }
 

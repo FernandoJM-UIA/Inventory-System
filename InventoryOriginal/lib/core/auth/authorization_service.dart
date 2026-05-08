@@ -7,8 +7,16 @@ import '../../features/auth/presentation/controllers/auth_controller.dart';
 /// Provides reactive access to user capabilities.
 class AuthorizationService {
   final User? _user;
+  final Future<void> Function()? _refreshSession;
 
-  AuthorizationService(this._user);
+  AuthorizationService(this._user, [this._refreshSession]);
+
+  /// Refresh the user's permissions by pulling the latest session from the backend.
+  Future<void> refreshPermissions() async {
+    if (_refreshSession != null) {
+      await _refreshSession!();
+    }
+  }
 
   /// Checks if the current user has a specific permission.
   bool can(String permission) {
@@ -52,5 +60,8 @@ final authorizationServiceProvider = Provider<AuthorizationService>((ref) {
     user = authState.user;
   }
   
-  return AuthorizationService(user);
+  return AuthorizationService(
+    user,
+    () => ref.read(authControllerProvider.notifier).checkSession(),
+  );
 });

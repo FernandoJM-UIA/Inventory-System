@@ -10,6 +10,9 @@ import '../../domain/entities/asset.dart';
 import '../controllers/asset_controller.dart';
 import '../providers/asset_providers.dart';
 import '../../../../core/services/scanner_service.dart';
+import '../../../../core/auth/authorization_service.dart';
+import '../../../../core/auth/app_permissions.dart';
+import '../../../../core/presentation/widgets/permission_gate.dart';
 
 // Action type enum
 enum AssetBulkAction { assign, available, maintenance, lost }
@@ -303,13 +306,19 @@ class _AssetActionScreenState extends ConsumerState<AssetActionScreen> {
                       child: Row(
                         children: AssetBulkAction.values.map((action) {
                           final isSelected = _selectedAction == action;
+                          final permissions = action == AssetBulkAction.assign
+                              ? const [AppPermissions.userAssign]
+                              : const [AppPermissions.assetChangeStatus];
+
                           return Expanded(
-                            child: GestureDetector(
-                              onTap: () => setState(() {
-                                _selectedAction = action;
-                                _selectedAssetIds.clear();
-                              }),
-                              child: AnimatedContainer(
+                            child: DisabledActionWrapper(
+                              permissions: permissions,
+                              child: GestureDetector(
+                                onTap: () => setState(() {
+                                  _selectedAction = action;
+                                  _selectedAssetIds.clear();
+                                }),
+                                child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 200),
                                 margin: const EdgeInsets.all(2),
                                 padding: const EdgeInsets.symmetric(vertical: 10),
@@ -335,8 +344,9 @@ class _AssetActionScreenState extends ConsumerState<AssetActionScreen> {
                                 ),
                               ),
                             ),
-                          );
-                        }).toList(),
+                          ),
+                        );
+                      }).toList(),
                       ),
                     ),
                     const SizedBox(height: 24),

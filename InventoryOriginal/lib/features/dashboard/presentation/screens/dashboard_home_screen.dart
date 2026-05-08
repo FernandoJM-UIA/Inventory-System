@@ -50,6 +50,7 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
 
   Future<void> _refresh() async {
     setState(() => _historyLoading = true);
+    await ref.read(authorizationServiceProvider).refreshPermissions();
     await ref.read(dashboardControllerProvider.notifier).loadOverview();
     await _loadRecentHistory();
   }

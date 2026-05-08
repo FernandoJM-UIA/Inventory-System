@@ -21,30 +21,30 @@ class AssetModel extends Asset {
 
   factory AssetModel.fromJson(Map<String, dynamic> json) {
     return AssetModel(
-      id: json['id'] ?? '',
-      name: json['name'] ?? '',
-      serialNumber: json['serial_number'] ?? '',
-      uiaNumber: json['uia_number'] ?? '',
-      sectionId: json['category'] != null ? json['category']['name'] : '',
-      locationId: json['location'] != null ? json['location']['name'] : '',
-      unitOfMeasureId: json['unit_of_measure'] != null ? json['unit_of_measure']['name'] : '',
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      serialNumber: json['serial_number']?.toString() ?? '',
+      uiaNumber: json['uia_number']?.toString() ?? '',
+      sectionId: json['category'] != null ? (json['category']['name']?.toString() ?? '') : '',
+      locationId: json['location'] != null ? (json['location']['name']?.toString() ?? '') : '',
+      unitOfMeasureId: json['unit_of_measure'] != null ? (json['unit_of_measure']['name']?.toString() ?? '') : '',
       status: AssetStatus.values.firstWhere(
-        (e) => e.toString().split('.').last == json['status'],
+        (e) => e.toString().split('.').last == json['status']?.toString(),
         orElse: () => AssetStatus.available,
       ),
-      assignedUserId: json['assigned_to_user'] != null ? json['assigned_to_user']['full_name'] : null,
+      assignedUserId: json['assigned_to_user'] != null ? json['assigned_to_user']['full_name']?.toString() : null,
       authorizerName: null,
       assignedDate: json['current_assignment'] != null && json['current_assignment']['assigned_at'] != null
-          ? DateTime.parse(json['current_assignment']['assigned_at'])
+          ? DateTime.tryParse(json['current_assignment']['assigned_at']?.toString() ?? '')
           : null,
       deadlineDate: json['current_assignment'] != null && json['current_assignment']['return_deadline'] != null
-          ? DateTime.parse(json['current_assignment']['return_deadline'])
+          ? DateTime.tryParse(json['current_assignment']['return_deadline']?.toString() ?? '')
           : null,
-      imageUrl: json['image_url'] ?? '',
+      imageUrl: json['image_url']?.toString() ?? '',
       createdAt: json['created_at'] != null
-          ? DateTime.parse(json['created_at'])
+          ? (DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now())
           : DateTime.now(),
-      customNotes: json['notes'],
+      customNotes: json['notes']?.toString(),
     );
   }
 

@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import 'package:inventory_ibero/features/settings/assets/units/presentation/providers/unit_providers.dart';
 import 'package:inventory_ibero/features/settings/assets/locations/presentation/providers/location_providers.dart';
-import 'package:inventory_ibero/features/settings/assets/sections/presentation/providers/section_providers.dart';
+import 'package:inventory_ibero/features/settings/assets/categories/presentation/providers/asset_category_providers.dart';
 import '../../domain/entities/asset.dart';
 import '../providers/asset_providers.dart';
 import '../../../../core/services/scanner_service.dart';
@@ -33,7 +33,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
   late TextEditingController _notesController;
   late TextEditingController _assignedUserController;
   
-  String? _selectedSection;
+  String? _selectedCategory;
   String? _selectedLocation;
   String? _selectedUnit;
   AssetStatus _selectedStatus = AssetStatus.available;
@@ -58,7 +58,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
     _notesController = TextEditingController(text: asset?.customNotes ?? '');
     _assignedUserController = TextEditingController(text: asset?.assignedUserId ?? '');
     
-    _selectedSection = asset?.sectionId;
+    _selectedCategory = asset?.sectionId;
     _selectedLocation = asset?.locationId;
     _selectedUnit = asset?.unitOfMeasure;
     if (asset != null) {
@@ -226,7 +226,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
       name: _nameController.text.trim(),
       serialNumber: _serialController.text.trim(),
       uiaNumber: _uiaController.text.trim(),
-      sectionId: _selectedSection!,
+      sectionId: _selectedCategory!,
       locationId: _selectedLocation!,
       unitOfMeasureId: _selectedUnit!,
       status: _selectedStatus,
@@ -281,7 +281,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(assetControllerProvider);
-    final sectionsAsync = ref.watch(sectionListControllerProvider);
+    final categoriesAsync = ref.watch(assetCategoryListControllerProvider);
     final locationsAsync = ref.watch(locationListControllerProvider);
     final unitsAsync = ref.watch(unitListControllerProvider);
 
@@ -403,25 +403,25 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
                   const SizedBox(height: 16),
 
                   InputDecorator(
-                    decoration: _buildInputDecoration("Section", Icons.category),
+                    decoration: _buildInputDecoration("Category", Icons.category),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
-                        value: sectionsAsync.when(
-                          data: (sections) => sections.any((s) => s.id == _selectedSection) ? _selectedSection : null,
+                        value: categoriesAsync.when(
+                          data: (categories) => categories.any((s) => s.id == _selectedCategory) ? _selectedCategory : null,
                           loading: () => null,
                           error: (_, __) => null,
                         ),
                         isDense: true,
                         isExpanded: true,
-                        items: sectionsAsync.when(
-                          data: (sections) => sections
+                        items: categoriesAsync.when(
+                          data: (categories) => categories
                               .where((s) => s.isActive)
                               .map((s) => DropdownMenuItem(value: s.id, child: Text(s.name)))
                               .toList(),
                           loading: () => [],
                           error: (_, __) => [],
                         ),
-                        onChanged: (val) => setState(() => _selectedSection = val),
+                        onChanged: (val) => setState(() => _selectedCategory = val),
                       ),
                     ),
                   ),

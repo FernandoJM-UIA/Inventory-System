@@ -1,12 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../domain/entities/location.dart';
-import '../../domain/repositories/location_repository.dart';
-import '../../data/datasources/location_datasource.dart';
-import '../../data/repositories/location_repository_impl.dart';
+import 'package:inventory_ibero/features/settings/assets/locations/domain/entities/location.dart';
+import 'package:inventory_ibero/features/settings/assets/locations/domain/repositories/location_repository.dart';
+import 'package:inventory_ibero/features/settings/assets/locations/data/datasources/location_datasource.dart';
+import 'package:inventory_ibero/features/settings/assets/locations/data/repositories/location_repository_impl.dart';
+import 'package:inventory_ibero/core/providers/network_providers.dart';
+import 'package:inventory_ibero/features/settings/assets/locations/data/datasources/location_api_datasource.dart';
 
 // Datasource Provider
 final locationDatasourceProvider = Provider<LocationDatasource>((ref) {
-  return LocationInMemoryDatasource();
+  return LocationApiDataSource(ref.watch(apiClientProvider));
 });
 
 // Repository Provider

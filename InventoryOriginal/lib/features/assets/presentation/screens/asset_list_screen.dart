@@ -18,6 +18,7 @@ import '../../../../core/presentation/widgets/processing_overlay.dart';
 import '../../../../core/services/export_service.dart';
 import '../../../../core/auth/authorization_service.dart';
 import '../../../../core/auth/app_permissions.dart';
+import '../../../../core/presentation/widgets/permission_gate.dart';
 
 class AssetListScreen extends ConsumerStatefulWidget {
   final String? initialSearchQuery;
@@ -286,17 +287,20 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                   }
                },
              ),
-             if (!isGuest)
-              IconButton(
-                icon: const Icon(Icons.delete, color: Color(0xFFE53935)),
-                onPressed: () {
-                  _showBulkDeleteConfirmation(context);
-                },
-              ),
+             PermissionGate(
+               permissions: const [AppPermissions.assetDelete],
+               child: IconButton(
+                 icon: const Icon(Icons.delete, color: Color(0xFFE53935)),
+                 onPressed: () {
+                   _showBulkDeleteConfirmation(context);
+                 },
+               ),
+             ),
           ]
         ],
       ),
       body: Column(
+
         children: [
           // Header Controls
           Container(
@@ -485,39 +489,45 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                   if (assetState.assets.isEmpty) {
                     return const Center(child: Text('No assets found.'));
                   }
-                  return _isCardView
-                      ? _buildCardView(assetState.assets, isGuest, authService)
-                      : _buildTableView(assetState.assets, isGuest, authService);
+                  return RefreshIndicator(
+                    onRefresh: () async {
+                      await ref.read(authorizationServiceProvider).refreshPermissions();
+                      await ref.read(assetControllerProvider.notifier).loadAssets();
+                    },
+                    child: _isCardView
+                        ? _buildCardView(assetState.assets)
+                        : _buildTableView(assetState.assets),
+                  );
                 }
                 return const SizedBox.shrink();
+
               },
             ),
           ),
         ],
       ),
-      floatingActionButton: !canCreate
-          ? null
-          : FloatingActionButton(
-              heroTag: 'asset_list_fab',
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const AssetFormScreen(),
-                  ),
-                  
-                );
-              },
-              backgroundColor: const Color(0xFFE53935),
-              child: const Icon(Icons.add, color: Colors.white),
-            ),
+      floatingActionButton: PermissionGate(
+        permissions: const [AppPermissions.assetCreate],
+        child: FloatingActionButton(
+          heroTag: 'asset_list_fab',
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const AssetFormScreen(),
+              ),
+            );
+          },
+          backgroundColor: const Color(0xFFE53935),
+          child: const Icon(Icons.add, color: Colors.white),
+        ),
+      ),
+
       ),
     );
   }
 
-  Widget _buildCardView(List<Asset> assets, bool isGuest, AuthorizationService authService) {
-    final canViewTeam = authService.can(AppPermissions.assetViewTeam);
-    final canDelete = authService.can(AppPermissions.assetDelete);
+  Widget _buildCardView(List<Asset> assets) {
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: assets.length,
@@ -525,12 +535,10 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
         final asset = assets[index];
         return _AssetCard(
           asset: asset,
-          isGuest: isGuest,
-          // Hide actions for Employee too
-          isEmployee: !canViewTeam,
           isSelected: _selectedAssetIds.contains(asset.id),
           isSelectionMode: _isSelectionMode,
-          onLongPress: !canDelete ? null : () {
+          onLongPress: () {
+
             setState(() {
               _isSelectionMode = true;
               _selectedAssetIds.add(asset.id);
@@ -578,7 +586,7 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
     );
   }
 
-  Widget _buildTableView(List<Asset> assets, bool isGuest, AuthorizationService authService) {
+  Widget _buildTableView(List<Asset> assets) {
     if (assets.isEmpty) return const SizedBox.shrink();
 
     return LayoutBuilder(
@@ -604,8 +612,9 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                     ),
                     child: Row(
                       children: [
-                        if (!isGuest)
-                          SizedBox(
+                        PermissionGate(
+                          permissions: const [AppPermissions.assetUpdate, AppPermissions.assetDelete, AppPermissions.assetChangeStatus],
+                          child: SizedBox(
                             width: 50,
                             child: Checkbox(
                               value: _isSelectionMode && _selectedAssetIds.containsAll(assets.map((e) => e.id)),
@@ -622,10 +631,14 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                               },
                             ),
                           ),
-                        const Expanded(flex: 3, child: Text('Name', style: TextStyle(fontWeight: FontWeight.bold))),
-                        const Expanded(flex: 2, child: Text('UIA', style: TextStyle(fontWeight: FontWeight.bold))),
-                        const Expanded(flex: 2, child: Text('Status', style: TextStyle(fontWeight: FontWeight.bold))),
-                        if (!isGuest) const Expanded(flex: 2, child: Text('Actions', style: TextStyle(fontWeight: FontWeight.bold))),
+                        ),
+                        const Expanded(flex: 2, child: Text('Asset', style: TextStyle(fontWeight: FontWeight.bold))),
+                        const Expanded(flex: 2, child: Text('S/N', style: TextStyle(fontWeight: FontWeight.bold))),
+                        const Expanded(flex: 1, child: Text('Status', style: TextStyle(fontWeight: FontWeight.bold))),
+                        PermissionGate(
+                          permissions: const [AppPermissions.assetUpdate, AppPermissions.assetDelete, AppPermissions.assetChangeStatus],
+                          child: const Expanded(flex: 2, child: Text('Actions', style: TextStyle(fontWeight: FontWeight.bold))),
+                        ),
                       ],
                     ),
                   ),
@@ -662,8 +675,9 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                             child: Row(
                               children: [
-                                if (!isGuest)
-                                  SizedBox(
+                                PermissionGate(
+                                  permissions: const [AppPermissions.assetUpdate, AppPermissions.assetDelete, AppPermissions.assetChangeStatus],
+                                  child: SizedBox(
                                     width: 50,
                                     child: Checkbox(
                                       value: isSelected,
@@ -680,6 +694,7 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                                       },
                                     ),
                                   ),
+                                ),
                                 Expanded(
                                   flex: 3,
                                   child: Column(
@@ -702,50 +717,61 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                                     child: _StatusBadge(status: asset.status, isSmall: true),
                                   ),
                                 ),
-                                if (!isGuest)
-                                  Expanded(
+                                PermissionGate(
+                                  permissions: const [AppPermissions.assetUpdate, AppPermissions.assetDelete, AppPermissions.assetChangeStatus],
+                                  child: Expanded(
                                     flex: 2,
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        IconButton(
-                                          icon: const Icon(Icons.edit, size: 20, color: Colors.blue),
-                                          padding: EdgeInsets.zero,
-                                          constraints: const BoxConstraints(),
-                                          onPressed: () {
-                                            Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                builder: (_) => AssetFormScreen(existingAsset: asset),
-                                              ),
-                                            );
-                                          },
-                                          tooltip: 'Edit',
+                                        PermissionGate(
+                                          permissions: const [AppPermissions.assetUpdate],
+                                          child: IconButton(
+                                            icon: const Icon(Icons.edit, size: 20, color: Colors.blue),
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(),
+                                            onPressed: () {
+                                              Navigator.push(
+                                                context,
+                                                MaterialPageRoute(
+                                                  builder: (_) => AssetFormScreen(existingAsset: asset),
+                                                ),
+                                              );
+                                            },
+                                            tooltip: 'Edit',
+                                          ),
                                         ),
                                         const SizedBox(width: 12),
-                                        IconButton(
-                                          icon: const Icon(Icons.delete, size: 20, color: Colors.red),
-                                          padding: EdgeInsets.zero,
-                                          constraints: const BoxConstraints(),
-                                          onPressed: () => _showDeleteConfirmation(context, asset),
-                                          tooltip: 'Delete',
+                                        PermissionGate(
+                                          permissions: const [AppPermissions.assetDelete],
+                                          child: IconButton(
+                                            icon: const Icon(Icons.delete, size: 20, color: Colors.red),
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(),
+                                            onPressed: () => _showDeleteConfirmation(context, asset),
+                                            tooltip: 'Delete',
+                                          ),
                                         ),
                                         const SizedBox(width: 12),
-                                        IconButton(
-                                          icon: const Icon(Icons.history, size: 20, color: Colors.orange),
-                                          padding: EdgeInsets.zero,
-                                          constraints: const BoxConstraints(),
-                                          onPressed: () {
-                                            showDialog(
-                                              context: context,
-                                              builder: (_) => AssetActionDialog(asset: asset),
-                                            );
-                                          },
-                                          tooltip: 'Update Status',
+                                        PermissionGate(
+                                          permissions: const [AppPermissions.assetChangeStatus],
+                                          child: IconButton(
+                                            icon: const Icon(Icons.history, size: 20, color: Colors.orange),
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(),
+                                            onPressed: () {
+                                              showDialog(
+                                                context: context,
+                                                builder: (_) => AssetActionDialog(asset: asset),
+                                              );
+                                            },
+                                            tooltip: 'Update Status',
+                                          ),
                                         ),
                                       ],
                                     ),
                                   ),
+                                ),
                               ],
                             ),
                           ),
@@ -908,8 +934,6 @@ class _ViewToggleButton extends StatelessWidget {
 class _AssetCard extends StatelessWidget {
   final Asset asset;
   final VoidCallback onTap;
-  final bool isGuest;
-  final bool isEmployee;
   final bool isSelectionMode;
   final bool isSelected;
   final VoidCallback? onLongPress;
@@ -921,8 +945,6 @@ class _AssetCard extends StatelessWidget {
   const _AssetCard({
     required this.asset,
     required this.onTap,
-    this.isGuest = false,
-    this.isEmployee = false,
     this.isSelectionMode = false,
     this.isSelected = false,
     this.onLongPress,
@@ -1025,36 +1047,49 @@ class _AssetCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     _StatusBadge(status: asset.status),
-                    if (!isGuest && !isSelectionMode && !isEmployee) ...[
+                    if (!isSelectionMode) ...[
                       const SizedBox(height: 8),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          InkWell(
-                            onTap: onEdit,
-                            child: const Padding(
-                              padding: EdgeInsets.all(4),
-                              child: Icon(Icons.edit, size: 18, color: Colors.blue),
+                      PermissionGate(
+                        permissions: const [AppPermissions.assetUpdate, AppPermissions.assetDelete, AppPermissions.assetChangeStatus],
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            PermissionGate(
+                              permissions: const [AppPermissions.assetUpdate],
+                              child: InkWell(
+                                onTap: onEdit,
+                                child: const Padding(
+                                  padding: EdgeInsets.all(4),
+                                  child: Icon(Icons.edit, size: 18, color: Colors.blue),
+                                ),
+                              ),
                             ),
-                          ),
-                          InkWell(
-                            onTap: onDelete,
-                            child: const Padding(
-                              padding: EdgeInsets.all(4),
-                              child: Icon(Icons.delete, size: 18, color: Colors.red),
+                            PermissionGate(
+                              permissions: const [AppPermissions.assetDelete],
+                              child: InkWell(
+                                onTap: onDelete,
+                                child: const Padding(
+                                  padding: EdgeInsets.all(4),
+                                  child: Icon(Icons.delete, size: 18, color: Colors.red),
+                                ),
+                              ),
                             ),
-                          ),
-                          InkWell(
-                            onTap: onUpdateStatus,
-                            child: const Padding(
-                              padding: EdgeInsets.all(4),
-                              child: Icon(Icons.published_with_changes, size: 18, color: Colors.orange),
+                            PermissionGate(
+                              permissions: const [AppPermissions.assetChangeStatus],
+                              child: InkWell(
+                                onTap: onUpdateStatus,
+                                child: const Padding(
+                                  padding: EdgeInsets.all(4),
+                                  child: Icon(Icons.published_with_changes, size: 18, color: Colors.orange),
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
                   ],
+
                 ),
               ],
             ),

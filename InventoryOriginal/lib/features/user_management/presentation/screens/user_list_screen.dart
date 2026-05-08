@@ -11,8 +11,10 @@ import '../controllers/user_controller.dart';
 import '../providers/user_providers.dart';
 import '../../../../core/auth/authorization_service.dart';
 import '../../../../core/auth/app_permissions.dart';
+import '../../../../core/presentation/widgets/permission_gate.dart';
 
 import 'user_form_screen.dart';
+
 import 'user_details_screen.dart';
 
 class UserListScreen extends ConsumerStatefulWidget {
@@ -189,13 +191,17 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
                   }
                },
              ),
-            IconButton(
-              icon: const Icon(Icons.delete, color: Color(0xFFE53935)),
-              onPressed: () {
-                _showBulkDeleteConfirmation(context);
-              },
-            ),
+             PermissionGate(
+               permissions: const [AppPermissions.userDelete],
+               child: IconButton(
+                 icon: const Icon(Icons.delete, color: Color(0xFFE53935)),
+                 onPressed: () {
+                   _showBulkDeleteConfirmation(context);
+                 },
+               ),
+             ),
            ],
+
         ],
       ),
       body: Column(
@@ -305,9 +311,15 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
                   if (userState.users.isEmpty) {
                     return const Center(child: Text('No users found.'));
                   }
-                  return _isCardView
-                      ? _buildCardView(userState.users)
-                      : _buildTableView(userState.users);
+                  return RefreshIndicator(
+                    onRefresh: () async {
+                      await ref.read(authorizationServiceProvider).refreshPermissions();
+                      await ref.read(userControllerProvider.notifier).loadUsers();
+                    },
+                    child: _isCardView
+                        ? _buildCardView(userState.users)
+                        : _buildTableView(userState.users),
+                  );
                 }
                 return const SizedBox.shrink();
               },
@@ -315,19 +327,23 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'user_list_fab',
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => const UserFormScreen(),
-            ),
-          );
-        },
-        backgroundColor: const Color(0xFFE53935),
-        child: const Icon(Icons.add, color: Colors.white),
+      floatingActionButton: PermissionGate(
+        permissions: const [AppPermissions.userCreate],
+        child: FloatingActionButton(
+          heroTag: 'user_list_fab',
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const UserFormScreen(),
+              ),
+            );
+          },
+          backgroundColor: const Color(0xFFE53935),
+          child: const Icon(Icons.add, color: Colors.white),
+        ),
       ),
+
     );
   }
 
@@ -407,6 +423,7 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
             DataColumn(label: Text('Status')),
             DataColumn(label: Text('Actions')),
           ],
+
           rows: users.map((user) {
             final isSelected = _selectedUserIds.contains(user.id);
             return DataRow(
@@ -445,26 +462,33 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
                           );
                         },
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.edit, size: 20, color: Colors.blue),
-                        tooltip: 'Edit',
-                        onPressed: () {
-                           Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => UserFormScreen(user: user),
-                            ),
-                          );
-                        },
+                      PermissionGate(
+                        permissions: const [AppPermissions.userUpdate],
+                        child: IconButton(
+                          icon: const Icon(Icons.edit, size: 20, color: Colors.blue),
+                          tooltip: 'Edit',
+                          onPressed: () {
+                             Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => UserFormScreen(user: user),
+                              ),
+                            );
+                          },
+                        ),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.delete, size: 20, color: Colors.red),
-                        tooltip: 'Delete',
-                        onPressed: () {
-                           _showDeleteConfirmation(context, user);
-                        },
+                      PermissionGate(
+                        permissions: const [AppPermissions.userDelete],
+                        child: IconButton(
+                          icon: const Icon(Icons.delete, size: 20, color: Colors.red),
+                          tooltip: 'Delete',
+                          onPressed: () {
+                             _showDeleteConfirmation(context, user);
+                          },
+                        ),
                       ),
                     ],
+
                   ),
                 ),
               ],
@@ -670,26 +694,36 @@ class _UserCard extends StatelessWidget {
                     _StatusBadge(isActive: user.isActive),
                     if (!isSelectionMode) ...[
                       const SizedBox(height: 8),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          InkWell(
-                            onTap: onEdit,
-                            child: const Padding(
-                              padding: EdgeInsets.all(4),
-                              child: Icon(Icons.edit, size: 18, color: Colors.blue),
+                      PermissionGate(
+                        permissions: const [AppPermissions.userUpdate, AppPermissions.userDelete],
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            PermissionGate(
+                              permissions: const [AppPermissions.userUpdate],
+                              child: InkWell(
+                                onTap: onEdit,
+                                child: const Padding(
+                                  padding: EdgeInsets.all(4),
+                                  child: Icon(Icons.edit, size: 18, color: Colors.blue),
+                                ),
+                              ),
                             ),
-                          ),
-                          InkWell(
-                            onTap: onDelete,
-                            child: const Padding(
-                              padding: EdgeInsets.all(4),
-                              child: Icon(Icons.delete, size: 18, color: Colors.red),
+                            PermissionGate(
+                              permissions: const [AppPermissions.userDelete],
+                              child: InkWell(
+                                onTap: onDelete,
+                                child: const Padding(
+                                  padding: EdgeInsets.all(4),
+                                  child: Icon(Icons.delete, size: 18, color: Colors.red),
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
+
                   ],
                 ),
               ],

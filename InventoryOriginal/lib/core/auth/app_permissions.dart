@@ -23,6 +23,7 @@ class AppPermissions {
   static const String userViewPermissions = 'user.view.permissions';
   static const String userPermissionGrant = 'user.permission.grant';
   static const String userPermissionRevoke = 'user.permission.revoke';
+  static const String userAssign = 'user.assign';
 
   // Lookup / Settings permissions
   static const String categoryView = 'category.view';
@@ -49,6 +50,11 @@ class AppPermissions {
   static const String levelCreate = 'level.create';
   static const String levelUpdate = 'level.update';
   static const String levelDelete = 'level.delete';
+
+  static const String sectionView = 'section.view';
+  static const String sectionCreate = 'section.create';
+  static const String sectionUpdate = 'section.update';
+  static const String sectionDelete = 'section.delete';
 
   static const String departmentView = 'department.view';
   static const String departmentCreate = 'department.create';

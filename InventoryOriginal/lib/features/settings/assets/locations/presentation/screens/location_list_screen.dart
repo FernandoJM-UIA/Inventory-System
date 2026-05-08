@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/location_providers.dart';
 import 'location_form_screen.dart';
+import '../../../../../../core/auth/app_permissions.dart';
+import '../../../../../../core/presentation/widgets/permission_gate.dart';
+
 
 class LocationListScreen extends ConsumerWidget {
   const LocationListScreen({super.key});
@@ -19,17 +22,21 @@ class LocationListScreen extends ConsumerWidget {
          elevation: 0,
         scrolledUnderElevation: 0,
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const LocationFormScreen()),
-          );
-        },
-        backgroundColor: const Color(0xFFE53935),
-        child: const Icon(Icons.add),
+      floatingActionButton: PermissionGate(
+        permissions: const [AppPermissions.locationCreate],
+        child: FloatingActionButton(
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const LocationFormScreen()),
+            );
+          },
+          backgroundColor: const Color(0xFFE53935),
+          child: const Icon(Icons.add),
+        ),
       ),
       body: state.when(
+
         data: (locations) {
           if (locations.isEmpty) {
             return const Center(
@@ -71,59 +78,66 @@ class LocationListScreen extends ConsumerWidget {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      IconButton(
-                        icon: const Icon(Icons.edit, size: 20, color: Colors.blue),
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => LocationFormScreen(existingLocation: location),
-                            ),
-                          );
-                        },
+                      PermissionGate(
+                        permissions: const [AppPermissions.locationUpdate],
+                        child: IconButton(
+                          icon: const Icon(Icons.edit, size: 20, color: Colors.blue),
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => LocationFormScreen(existingLocation: location),
+                              ),
+                            );
+                          },
+                        ),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.delete, size: 20, color: Colors.red),
-                        onPressed: () async {
-                          final confirm = await showDialog<bool>(
-                            context: context,
-                            builder: (context) => AlertDialog(
-                              title: const Text('Delete Location'),
-                              content: Text('Are you sure you want to delete "${location.name}"? This action cannot be undone.'),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(context, false),
-                                  child: const Text('Cancel'),
-                                ),
-                                TextButton(
-                                  onPressed: () => Navigator.pop(context, true),
-                                  style: TextButton.styleFrom(foregroundColor: Colors.red),
-                                  child: const Text('Delete'),
-                                ),
-                              ],
-                            ),
-                          );
+                      PermissionGate(
+                        permissions: const [AppPermissions.locationDelete],
+                        child: IconButton(
+                          icon: const Icon(Icons.delete, size: 20, color: Colors.red),
+                          onPressed: () async {
+                            final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (context) => AlertDialog(
+                                title: const Text('Delete Location'),
+                                content: Text('Are you sure you want to delete "${location.name}"? This action cannot be undone.'),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(context, false),
+                                    child: const Text('Cancel'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(context, true),
+                                    style: TextButton.styleFrom(foregroundColor: Colors.red),
+                                    child: const Text('Delete'),
+                                  ),
+                                ],
+                              ),
+                            );
 
-                          if (confirm == true) {
-                            try {
-                              await ref.read(locationListControllerProvider.notifier).deleteLocation(location.id);
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Location deleted successfully')),
-                                );
-                              }
-                            } catch (e) {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Error deleting location: $e')),
-                                );
+                            if (confirm == true) {
+                              try {
+                                await ref.read(locationListControllerProvider.notifier).deleteLocation(location.id);
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Location deleted successfully')),
+                                  );
+                                }
+                              } catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Error deleting location: $e')),
+                                  );
+                                }
                               }
                             }
-                          }
-                        },
+                          },
+                        ),
                       ),
                     ],
                   ),
+
                   onTap: null,
                 ),
               );
@@ -131,7 +145,19 @@ class LocationListScreen extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, st) => Center(child: Text('Error: $e')),
+        error: (e, st) => Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('Error: $e'),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () => ref.read(locationListControllerProvider.notifier).loadLocations(),
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

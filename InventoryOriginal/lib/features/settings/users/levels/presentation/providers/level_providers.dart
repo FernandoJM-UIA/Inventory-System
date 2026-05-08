@@ -4,8 +4,11 @@ import '../../domain/repositories/level_repository.dart';
 import '../../data/datasources/level_datasource.dart';
 import '../../data/repositories/level_repository_impl.dart';
 
+import '../../../../../../core/providers/network_providers.dart';
+import '../../data/datasources/level_api_datasource.dart';
+
 final levelDataSourceProvider = Provider<LevelDataSource>((ref) {
-  return LevelInMemoryDataSource();
+  return LevelApiDataSource(ref.watch(apiClientProvider));
 });
 
 final levelRepositoryProvider = Provider<LevelRepository>((ref) {

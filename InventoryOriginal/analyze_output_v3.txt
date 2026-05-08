@@ -1,0 +1,40 @@
+Analyzing InventoryOriginal...                                  
+
+warning • The '!' will have no effect because the receiver can't be null • lib/core/auth/authorization_service.dart:17:28 • unnecessary_non_null_assertion
+   info • Parameter 'message' could be a super parameter • lib/core/network/exceptions/api_exception.dart:14:3 • use_super_parameters
+   info • Parameter 'message' could be a super parameter • lib/core/network/exceptions/api_exception.dart:19:3 • use_super_parameters
+   info • Parameter 'message' could be a super parameter • lib/core/network/exceptions/api_exception.dart:24:3 • use_super_parameters
+   info • Parameter 'message' could be a super parameter • lib/core/network/exceptions/api_exception.dart:31:3 • use_super_parameters
+   info • Parameter 'message' could be a super parameter • lib/core/network/exceptions/api_exception.dart:36:3 • use_super_parameters
+   info • Don't invoke 'print' in production code • lib/core/network/interceptors/error_interceptor.dart:15:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/core/network/interceptors/error_interceptor.dart:16:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/core/network/internal_test.dart:8:3 • avoid_print
+   info • Don't invoke 'print' in production code • lib/core/network/internal_test.dart:16:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/core/network/internal_test.dart:21:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/core/network/internal_test.dart:25:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/core/network/internal_test.dart:37:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/core/network/internal_test.dart:49:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/core/network/internal_test.dart:53:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/core/network/internal_test.dart:60:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/core/network/internal_test.dart:64:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/core/network/internal_test.dart:67:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/core/network/internal_test.dart:70:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/core/network/internal_test.dart:76:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/core/network/internal_test.dart:78:5 • avoid_print
+   info • Parameters ''total', 'processed', 'failed', and 'results'' could be super parameters • lib/features/assets/data/models/bulk_status_result_model.dart:4:9 • use_super_parameters
+   info • Parameters ''assetId', 'status', and 'reason'' could be super parameters • lib/features/assets/data/models/bulk_status_result_model.dart:25:9 • use_super_parameters
+warning • Unused import: 'asset_details_controller.dart' • lib/features/assets/presentation/controllers/asset_action_controller.dart:3:8 • unused_import
+warning • Unused import: 'asset_controller.dart' • lib/features/assets/presentation/controllers/asset_action_controller.dart:4:8 • unused_import
+warning • Unused import: '../../../../core/auth/authorization_service.dart' • lib/features/assets/presentation/screens/asset_action_screen.dart:13:8 • unused_import
+   info • Statements in an if should be enclosed in a block • lib/features/assets/presentation/screens/asset_action_screen.dart:492:60 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/features/assets/presentation/screens/asset_action_screen.dart:493:48 • curly_braces_in_flow_control_structures
+warning • The value of the local variable 'canCreate' isn't used • lib/features/assets/presentation/screens/asset_list_screen.dart:237:11 • unused_local_variable
+warning • The value of the local variable 'isGuest' isn't used • lib/features/assets/presentation/screens/asset_list_screen.dart:240:11 • unused_local_variable
+warning • Unused import: '../../domain/entities/asset.dart' • lib/features/assets/presentation/widgets/asset_timeline_tile.dart:4:8 • unused_import
+   info • Parameters ''totalAssets', 'assignedAssets', 'availableAssets', 'maintenanceAssets', 'lostAssets', 'totalUsers', and 'operationsToday'' could be super parameters • lib/features/dashboard/data/models/dashboard_overview_model.dart:4:9 • use_super_parameters
+warning • Unused import: '../../../../core/network/api_client.dart' • lib/features/users/presentation/providers/user_providers.dart:2:8 • unused_import
+warning • Unused import: 'package:inventory_ibero/features/assets/presentation/screens/asset_list_screen.dart' • test/employee_permission_test.dart:6:8 • unused_import
+warning • Unused import: 'package:inventory_ibero/features/assets/presentation/controllers/asset_controller.dart' • test/employee_permission_test.dart:12:8 • unused_import
+warning • The method doesn't override an inherited method • test/employee_permission_test.dart:75:26 • override_on_non_overriding_member
+
+36 issues found. (ran in 2.8s)

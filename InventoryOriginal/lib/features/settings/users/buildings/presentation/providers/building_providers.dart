@@ -4,8 +4,11 @@ import '../../domain/repositories/building_repository.dart';
 import '../../data/datasources/building_datasource.dart';
 import '../../data/repositories/building_repository_impl.dart';
 
+import '../../../../../../core/providers/network_providers.dart';
+import '../../data/datasources/building_api_datasource.dart';
+
 final buildingDataSourceProvider = Provider<BuildingDataSource>((ref) {
-  return BuildingInMemoryDataSource();
+  return BuildingApiDataSource(ref.watch(apiClientProvider));
 });
 
 final buildingRepositoryProvider = Provider<BuildingRepository>((ref) {

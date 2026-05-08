@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../domain/entities/asset_category.dart';
-import '../../domain/repositories/asset_category_repository.dart';
-import '../../data/repositories/asset_category_repository_impl.dart';
+import 'package:inventory_ibero/features/settings/assets/categories/domain/entities/asset_category.dart';
+import 'package:inventory_ibero/features/settings/assets/categories/domain/repositories/asset_category_repository.dart';
+import 'package:inventory_ibero/features/settings/assets/categories/data/repositories/asset_category_repository_impl.dart';
+import 'package:inventory_ibero/features/settings/assets/categories/data/datasources/asset_category_datasource.dart';
+import 'package:inventory_ibero/core/providers/network_providers.dart';
+import 'package:inventory_ibero/features/settings/assets/categories/data/datasources/asset_category_api_datasource.dart';
 
 // Datasource Provider
 final assetCategoryDatasourceProvider = Provider<AssetCategoryDatasource>((ref) {
-  return AssetCategoryInMemoryDatasource();
+  return AssetCategoryApiDataSource(ref.watch(apiClientProvider));
 });
 
 // Repository Provider

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/unit_providers.dart';
 import 'unit_form_screen.dart';
+import '../../../../../../core/auth/app_permissions.dart';
+import '../../../../../../core/presentation/widgets/permission_gate.dart';
+
 
 class UnitListScreen extends ConsumerWidget {
   const UnitListScreen({super.key});
@@ -19,17 +22,21 @@ class UnitListScreen extends ConsumerWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const UnitFormScreen()),
-          );
-        },
-        backgroundColor: const Color(0xFFE53935),
-        child: const Icon(Icons.add),
+      floatingActionButton: PermissionGate(
+        permissions: const [AppPermissions.unitCreate],
+        child: FloatingActionButton(
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const UnitFormScreen()),
+            );
+          },
+          backgroundColor: const Color(0xFFE53935),
+          child: const Icon(Icons.add),
+        ),
       ),
       body: state.when(
+
         data: (units) {
           if (units.isEmpty) {
             return const Center(
@@ -71,59 +78,66 @@ class UnitListScreen extends ConsumerWidget {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      IconButton(
-                        icon: const Icon(Icons.edit, size: 20, color: Colors.blue),
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => UnitFormScreen(existingUnit: unit),
-                            ),
-                          );
-                        },
+                      PermissionGate(
+                        permissions: const [AppPermissions.unitUpdate],
+                        child: IconButton(
+                          icon: const Icon(Icons.edit, size: 20, color: Colors.blue),
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => UnitFormScreen(existingUnit: unit),
+                              ),
+                            );
+                          },
+                        ),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.delete, size: 20, color: Colors.red),
-                         onPressed: () async {
-                          final confirm = await showDialog<bool>(
-                            context: context,
-                            builder: (context) => AlertDialog(
-                              title: const Text('Delete Unit'),
-                              content: Text('Are you sure you want to delete "${unit.name}"? This action cannot be undone.'),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(context, false),
-                                  child: const Text('Cancel'),
-                                ),
-                                TextButton(
-                                  onPressed: () => Navigator.pop(context, true),
-                                  style: TextButton.styleFrom(foregroundColor: Colors.red),
-                                  child: const Text('Delete'),
-                                ),
-                              ],
-                            ),
-                          );
+                      PermissionGate(
+                        permissions: const [AppPermissions.unitDelete],
+                        child: IconButton(
+                          icon: const Icon(Icons.delete, size: 20, color: Colors.red),
+                           onPressed: () async {
+                            final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (context) => AlertDialog(
+                                title: const Text('Delete Unit'),
+                                content: Text('Are you sure you want to delete "${unit.name}"? This action cannot be undone.'),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(context, false),
+                                    child: const Text('Cancel'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(context, true),
+                                    style: TextButton.styleFrom(foregroundColor: Colors.red),
+                                    child: const Text('Delete'),
+                                  ),
+                                ],
+                              ),
+                            );
 
-                          if (confirm == true) {
-                            try {
-                              await ref.read(unitListControllerProvider.notifier).deleteUnit(unit.id);
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Unit deleted successfully')),
-                                );
-                              }
-                            } catch (e) {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Error deleting unit: $e')),
-                                );
+                            if (confirm == true) {
+                              try {
+                                await ref.read(unitListControllerProvider.notifier).deleteUnit(unit.id);
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Unit deleted successfully')),
+                                  );
+                                }
+                              } catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Error deleting unit: $e')),
+                                  );
+                                }
                               }
                             }
-                          }
-                        },
+                          },
+                        ),
                       ),
                     ],
                   ),
+
                   onTap: null,
                 ),
               );
@@ -131,7 +145,19 @@ class UnitListScreen extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, st) => Center(child: Text('Error: $e')),
+        error: (e, st) => Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('Error: $e'),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () => ref.read(unitListControllerProvider.notifier).loadUnits(),
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

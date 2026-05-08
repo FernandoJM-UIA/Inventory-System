@@ -10,10 +10,10 @@ class AssetCategoryModel extends AssetCategory {
 
   factory AssetCategoryModel.fromJson(Map<String, dynamic> json) {
     return AssetCategoryModel(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      description: json['description'] as String?,
-      isActive: json['isActive'] as bool? ?? true,
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      description: json['description']?.toString(),
+      isActive: json['isActive'] ?? true,
     );
   }
 

@@ -2,14 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inventory_ibero/features/assets/domain/entities/asset_history_log.dart';
+import 'package:inventory_ibero/features/assets/domain/entities/bulk_status_result.dart';
 import 'package:inventory_ibero/features/dashboard/presentation/screens/dashboard_screen.dart';
-import 'package:inventory_ibero/features/assets/presentation/screens/asset_list_screen.dart';
 import 'package:inventory_ibero/features/auth/presentation/providers/auth_providers.dart';
 import 'package:inventory_ibero/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:inventory_ibero/features/auth/domain/entities/user.dart';
 import 'package:inventory_ibero/features/assets/presentation/providers/asset_providers.dart';
 import 'package:inventory_ibero/features/assets/domain/entities/asset.dart';
-import 'package:inventory_ibero/features/assets/presentation/controllers/asset_controller.dart';
 import 'package:inventory_ibero/features/assets/domain/repositories/asset_repository.dart';
 import 'package:inventory_ibero/features/user_management/presentation/providers/user_providers.dart';
 import 'package:inventory_ibero/features/user_management/domain/repositories/user_repository.dart';
@@ -72,7 +71,7 @@ class FakeAssetRepository implements AssetRepository {
   // Stubs for other methods
   @override Future<void> addAsset(Asset asset) async {}
   @override Future<void> addAssets(List<Asset> assets) async {}
-  @override Future<void> batchAssignAssets(List<String> assetIds, String userId, DateTime? deadline, String notes) async {}
+  @override Future<BulkStatusResult> bulkUpdateStatus({required List<String> assetIds, required String status, String? assignedTo, String? returnDeadline, String? notes}) async => throw UnimplementedError();
   @override Future<void> deleteAsset(String id) async {}
   @override Future<void> deleteAssets(List<String> ids) async {}
   @override Future<List<AssetHistoryLog>> getAssetHistory(String assetId) async => [];

@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/network/api_client.dart';
 import '../../../../core/providers/network_providers.dart';
 import '../../data/datasources/user_api_datasource.dart';
 import '../../data/repositories/user_repository_impl.dart';
