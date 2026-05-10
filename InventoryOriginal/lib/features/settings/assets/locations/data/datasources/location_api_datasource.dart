@@ -22,12 +22,19 @@ class LocationApiDataSource implements LocationDatasource {
 
   @override
   Future<void> createLocation(LocationModel location) async {
-    await apiClient.dio.post('/locations', data: location.toJson());
+    await apiClient.dio.post('/locations', data: {
+      'id': location.id,
+      'name': location.name,
+      'isActive': location.isActive,
+    });
   }
 
   @override
   Future<void> updateLocation(LocationModel location) async {
-    await apiClient.dio.put('/locations/${location.id}', data: location.toJson());
+    await apiClient.dio.put('/locations/${location.id}', data: {
+      'name': location.name,
+      'isActive': location.isActive,
+    });
   }
 
   @override

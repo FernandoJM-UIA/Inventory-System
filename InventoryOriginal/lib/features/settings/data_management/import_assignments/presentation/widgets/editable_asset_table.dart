@@ -5,13 +5,13 @@ import '../providers/import_controller.dart';
 
 class EditableAssetTable extends ConsumerWidget {
   final List<ImportItem<ParsingAsset>> assets;
-  final List<ImportItem<ParsingSection>> sections;
+  final List<ImportItem<ParsingCategory>> categories;
   final List<ImportItem<ParsingUser>> users;
 
   const EditableAssetTable({
     super.key,
     required this.assets,
-    required this.sections,
+    required this.categories,
     required this.users,
   });
 
@@ -94,7 +94,7 @@ class EditableAssetTable extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Text("Section: ${item.data.sectionName}", style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                  Text("Category: ${item.data.categoryName}", style: const TextStyle(color: Colors.grey, fontSize: 12)),
                   const SizedBox(height: 4),
                   if (item.errorMessages.isNotEmpty)
                     Text(item.errorMessages.join(", "), style: const TextStyle(color: Colors.red, fontSize: 12)),

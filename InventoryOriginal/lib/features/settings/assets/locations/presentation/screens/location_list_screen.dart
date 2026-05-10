@@ -74,7 +74,6 @@ class LocationListScreen extends ConsumerWidget {
                     location.name,
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
-                  subtitle: Text(location.address),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

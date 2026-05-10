@@ -198,7 +198,7 @@ class AssetRepositoryImpl implements AssetRepository {
         name: asset.name,
         serialNumber: asset.serialNumber,
         uiaNumber: asset.uiaNumber,
-        sectionId: asset.sectionId,
+        categoryId: asset.categoryId,
         locationId: asset.locationId,
         unitOfMeasureId: asset.unitOfMeasureId,
         status: newStatus,

@@ -58,7 +58,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
     _notesController = TextEditingController(text: asset?.customNotes ?? '');
     _assignedUserController = TextEditingController(text: asset?.assignedUserId ?? '');
     
-    _selectedCategory = asset?.sectionId;
+    _selectedCategory = asset?.categoryId;
     _selectedLocation = asset?.locationId;
     _selectedUnit = asset?.unitOfMeasure;
     if (asset != null) {
@@ -226,7 +226,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
       name: _nameController.text.trim(),
       serialNumber: _serialController.text.trim(),
       uiaNumber: _uiaController.text.trim(),
-      sectionId: _selectedCategory!,
+      categoryId: _selectedCategory!,
       locationId: _selectedLocation!,
       unitOfMeasureId: _selectedUnit!,
       status: _selectedStatus,

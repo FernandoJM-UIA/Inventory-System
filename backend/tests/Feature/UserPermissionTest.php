@@ -52,6 +52,8 @@ class UserPermissionTest extends TestCase
             $pGrant->id, $pRevoke->id, $pViewP->id, $pView->id, $pCreate->id, $pAsset->id,
         ]);
         $this->admin->roles()->syncWithoutDetaching([$adminRole->id]);
+
+        $this->admin->clearPermissionCache();
     }
 
     // ─── 1. Grant Permission ─────────────────────────────────────────────────
@@ -75,7 +77,7 @@ class UserPermissionTest extends TestCase
         ]);
 
         // Must now pass — direct grant wins
-        $this->employee->unsetRelation('directPermissions'); // clear cache
+        $this->employee->clearPermissionCache();
         $this->assertTrue($this->employee->fresh()->hasPermission('asset.create'));
     }
 
@@ -101,6 +103,7 @@ class UserPermissionTest extends TestCase
             ->where('permission_id', $perm->id)
             ->delete();
 
+        $this->employee->clearPermissionCache();
         $this->assertFalse($this->employee->fresh()->hasPermission('asset.create'));
     }
 
@@ -125,6 +128,7 @@ class UserPermissionTest extends TestCase
             'updated_at'    => now(),
         ]);
 
+        $this->employee->clearPermissionCache();
         $this->assertTrue($this->employee->fresh()->hasPermission('asset.view'));
     }
 
@@ -151,6 +155,7 @@ class UserPermissionTest extends TestCase
             'updated_at'    => now(),
         ]);
 
+        $this->employee->clearPermissionCache();
         $this->assertFalse($this->employee->fresh()->hasPermission('asset.view'),
             'A direct deny must override the role-level allow');
     }

@@ -4,7 +4,6 @@ class DepartmentModel extends Department {
   const DepartmentModel({
     required super.id,
     required super.name,
-    super.description,
     super.isActive,
   });
 
@@ -12,7 +11,6 @@ class DepartmentModel extends Department {
     return DepartmentModel(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
-      description: json['description']?.toString(),
       isActive: json['isActive'] ?? true,
     );
   }
@@ -21,7 +19,6 @@ class DepartmentModel extends Department {
     return {
       'id': id,
       'name': name,
-      'description': description,
       'isActive': isActive,
     };
   }
@@ -30,7 +27,6 @@ class DepartmentModel extends Department {
     return DepartmentModel(
       id: entity.id,
       name: entity.name,
-      description: entity.description,
       isActive: entity.isActive,
     );
   }

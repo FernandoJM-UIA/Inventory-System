@@ -52,7 +52,7 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> with SingleTicker
             tabs: const [
               Tab(text: 'Summary'),
               Tab(text: 'Assets'),
-              Tab(text: 'Users & Sections'),
+              Tab(text: 'Users & Categories'),
             ],
           ),
           actions: [
@@ -126,8 +126,8 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> with SingleTicker
               controller: _tabController,
               children: [
                  _buildSummaryTab(state),
-                 EditableAssetTable(assets: state.assets, sections: state.sections, users: state.users),
-                 EditableUserTable(users: state.users, sections: state.sections),
+                 EditableAssetTable(assets: state.assets, categories: state.categories, users: state.users),
+                 EditableUserTable(users: state.users, categories: state.categories),
               ],
             );
           },
@@ -140,7 +140,7 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> with SingleTicker
     int newAssets = state.assets.where((a) => a.isNew && a.status != ImportStatus.deleted && a.status != ImportStatus.duplicate).length;
     int duplicates = state.assets.where((a) => a.status == ImportStatus.duplicate).length;
     int newUsers = state.users.where((u) => u.isNew).length;
-    int newSections = state.sections.where((s) => s.isNew).length;
+    int newCategories = state.categories.where((s) => s.isNew).length;
     int errors = state.assets.where((a) => a.errorMessages.isNotEmpty).length + 
                  state.users.where((u) => u.errorMessages.isNotEmpty).length;
     int warnings = state.assets.where((a) => a.warningMessages.isNotEmpty).length;
@@ -165,8 +165,8 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> with SingleTicker
            ),
            const SizedBox(height: 10),
            ImportSummaryCard(
-             title: 'New Sections',
-             count: newSections,
+             title: 'New Categories',
+             count: newCategories,
              icon: Icons.view_column,
              color: Colors.purple,
            ),

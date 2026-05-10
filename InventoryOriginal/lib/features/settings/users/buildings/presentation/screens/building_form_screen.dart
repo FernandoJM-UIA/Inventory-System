@@ -16,39 +16,33 @@ class BuildingFormScreen extends ConsumerStatefulWidget {
 class _BuildingFormScreenState extends ConsumerState<BuildingFormScreen> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
-  late TextEditingController _addressController;
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.existingBuilding?.name ?? '');
-    _addressController = TextEditingController(text: widget.existingBuilding?.address ?? '');
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _addressController.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     if (_formKey.currentState!.validate()) {
       final name = _nameController.text.trim();
-      final address = _addressController.text.trim();
 
       try {
         if (widget.existingBuilding != null) {
           final updated = widget.existingBuilding!.copyWith(
             name: name,
-            address: address,
           );
           await ref.read(buildingListControllerProvider.notifier).updateBuilding(updated);
         } else {
           final newBuilding = Building(
             id: const Uuid().v4(),
             name: name,
-            address: address,
           );
           await ref.read(buildingListControllerProvider.notifier).createBuilding(newBuilding);
         }
@@ -80,8 +74,8 @@ class _BuildingFormScreenState extends ConsumerState<BuildingFormScreen> {
       filled: true,
       fillColor: Colors.white,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey[300]!),
+         borderRadius: BorderRadius.circular(12),
+         borderSide: BorderSide(color: Colors.grey[300]!),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -117,17 +111,6 @@ class _BuildingFormScreenState extends ConsumerState<BuildingFormScreen> {
               validator: (value) {
                 if (value == null || value.isEmpty) {
                   return 'Please enter a name';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _addressController,
-              decoration: _buildInputDecoration('Address', Icons.map),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Please enter an address';
                 }
                 return null;
               },

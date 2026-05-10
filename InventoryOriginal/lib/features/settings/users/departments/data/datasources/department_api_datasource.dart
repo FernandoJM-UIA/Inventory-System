@@ -22,12 +22,17 @@ class DepartmentApiDataSource implements DepartmentDataSource {
 
   @override
   Future<void> createDepartment(DepartmentModel department) async {
-    await apiClient.dio.post('/departments', data: department.toJson());
+    await apiClient.dio.post('/departments', data: {
+      'id': department.id,
+      'name': department.name,
+    });
   }
 
   @override
   Future<void> updateDepartment(DepartmentModel department) async {
-    await apiClient.dio.put('/departments/${department.id}', data: department.toJson());
+    await apiClient.dio.put('/departments/${department.id}', data: {
+      'name': department.name,
+    });
   }
 
   @override

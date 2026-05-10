@@ -74,33 +74,33 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('categories/{category}', [\App\Http\Controllers\Api\LookupController::class, 'categoriesDestroy'])->middleware('permission:category.delete');
 
     
-    Route::get('units', [\App\Http\Controllers\Api\LookupController::class, 'unitsIndex'])->middleware('permission:unit.view');
-    Route::get('units/{unit}', [\App\Http\Controllers\Api\LookupController::class, 'unitsShow'])->middleware('permission:unit.view');
-    Route::post('units', [\App\Http\Controllers\Api\LookupController::class, 'unitsStore'])->middleware('permission:unit.create');
-    Route::put('units/{unit}', [\App\Http\Controllers\Api\LookupController::class, 'unitsUpdate'])->middleware('permission:unit.update');
-    Route::delete('units/{unit}', [\App\Http\Controllers\Api\LookupController::class, 'unitsDestroy'])->middleware('permission:unit.delete');
+    Route::get('units', [\App\Http\Controllers\Api\LookupController::class, 'unitsIndex'])->name('units.index')->middleware('permission:unit.view');
+    Route::get('units/{unit}', [\App\Http\Controllers\Api\LookupController::class, 'unitsShow'])->name('units.show')->middleware('permission:unit.view');
+    Route::post('units', [\App\Http\Controllers\Api\LookupController::class, 'unitsStore'])->name('units.store')->middleware('permission:unit.create');
+    Route::put('units/{unit}', [\App\Http\Controllers\Api\LookupController::class, 'unitsUpdate'])->name('units.update')->middleware('permission:unit.update');
+    Route::delete('units/{unit}', [\App\Http\Controllers\Api\LookupController::class, 'unitsDestroy'])->name('units.destroy')->middleware('permission:unit.delete');
 
-    Route::get('locations', [\App\Http\Controllers\Api\LookupController::class, 'locationsIndex'])->middleware('permission:location.view');
-    Route::get('locations/{location}', [\App\Http\Controllers\Api\LookupController::class, 'locationsShow'])->middleware('permission:location.view');
-    Route::post('locations', [\App\Http\Controllers\Api\LookupController::class, 'locationsStore'])->middleware('permission:location.create');
-    Route::put('locations/{location}', [\App\Http\Controllers\Api\LookupController::class, 'locationsUpdate'])->middleware('permission:location.update');
-    Route::delete('locations/{location}', [\App\Http\Controllers\Api\LookupController::class, 'locationsDestroy'])->middleware('permission:location.delete');
+    Route::get('locations', [\App\Http\Controllers\Api\LookupController::class, 'locationsIndex'])->name('locations.index')->middleware('permission:location.view');
+    Route::get('locations/{location}', [\App\Http\Controllers\Api\LookupController::class, 'locationsShow'])->name('locations.show')->middleware('permission:location.view');
+    Route::post('locations', [\App\Http\Controllers\Api\LookupController::class, 'locationsStore'])->name('locations.store')->middleware('permission:location.create');
+    Route::put('locations/{location}', [\App\Http\Controllers\Api\LookupController::class, 'locationsUpdate'])->name('locations.update')->middleware('permission:location.update');
+    Route::delete('locations/{location}', [\App\Http\Controllers\Api\LookupController::class, 'locationsDestroy'])->name('locations.destroy')->middleware('permission:location.delete');
 
-    Route::get('buildings', [\App\Http\Controllers\Api\LookupController::class, 'buildingsIndex'])->middleware('permission:building.view');
-    Route::get('buildings/{building}', [\App\Http\Controllers\Api\LookupController::class, 'buildingsShow'])->middleware('permission:building.view');
-    Route::post('buildings', [\App\Http\Controllers\Api\LookupController::class, 'buildingsStore'])->middleware('permission:building.create');
-    Route::put('buildings/{building}', [\App\Http\Controllers\Api\LookupController::class, 'buildingsUpdate'])->middleware('permission:building.update');
-    Route::delete('buildings/{building}', [\App\Http\Controllers\Api\LookupController::class, 'buildingsDestroy'])->middleware('permission:building.delete');
+    Route::get('buildings', [\App\Http\Controllers\Api\LookupController::class, 'buildingsIndex'])->name('buildings.index')->middleware('permission:building.view');
+    Route::get('buildings/{building}', [\App\Http\Controllers\Api\LookupController::class, 'buildingsShow'])->name('buildings.show')->middleware('permission:building.view');
+    Route::post('buildings', [\App\Http\Controllers\Api\LookupController::class, 'buildingsStore'])->name('buildings.store')->middleware('permission:building.create');
+    Route::put('buildings/{building}', [\App\Http\Controllers\Api\LookupController::class, 'buildingsUpdate'])->name('buildings.update')->middleware('permission:building.update');
+    Route::delete('buildings/{building}', [\App\Http\Controllers\Api\LookupController::class, 'buildingsDestroy'])->name('buildings.destroy')->middleware('permission:building.delete');
 
-    Route::get('levels', [\App\Http\Controllers\Api\LookupController::class, 'levelsIndex'])->middleware('permission:level.view');
-    Route::get('levels/{level}', [\App\Http\Controllers\Api\LookupController::class, 'levelsShow'])->middleware('permission:level.view');
-    Route::post('levels', [\App\Http\Controllers\Api\LookupController::class, 'levelsStore'])->middleware('permission:level.create');
-    Route::put('levels/{level}', [\App\Http\Controllers\Api\LookupController::class, 'levelsUpdate'])->middleware('permission:level.update');
-    Route::delete('levels/{level}', [\App\Http\Controllers\Api\LookupController::class, 'levelsDestroy'])->middleware('permission:level.delete');
+    Route::get('levels', [\App\Http\Controllers\Api\LookupController::class, 'levelsIndex'])->name('levels.index')->middleware('permission:level.view');
+    Route::get('levels/{level}', [\App\Http\Controllers\Api\LookupController::class, 'levelsShow'])->name('levels.show')->middleware('permission:level.view');
+    Route::post('levels', [\App\Http\Controllers\Api\LookupController::class, 'levelsStore'])->name('levels.store')->middleware('permission:level.create');
+    Route::put('levels/{level}', [\App\Http\Controllers\Api\LookupController::class, 'levelsUpdate'])->name('levels.update')->middleware('permission:level.update');
+    Route::delete('levels/{level}', [\App\Http\Controllers\Api\LookupController::class, 'levelsDestroy'])->name('levels.destroy')->middleware('permission:level.delete');
 
-    Route::get('departments', [\App\Http\Controllers\Api\LookupController::class, 'departmentsIndex'])->middleware('permission:department.view');
-    Route::get('departments/{department}', [\App\Http\Controllers\Api\LookupController::class, 'departmentsShow'])->middleware('permission:department.view');
-    Route::post('departments', [\App\Http\Controllers\Api\LookupController::class, 'departmentsStore'])->middleware('permission:department.create');
-    Route::put('departments/{department}', [\App\Http\Controllers\Api\LookupController::class, 'departmentsUpdate'])->middleware('permission:department.update');
-    Route::delete('departments/{department}', [\App\Http\Controllers\Api\LookupController::class, 'departmentsDestroy'])->middleware('permission:department.delete');
+    Route::get('departments', [\App\Http\Controllers\Api\LookupController::class, 'departmentsIndex'])->name('departments.index')->middleware('permission:department.view');
+    Route::get('departments/{department}', [\App\Http\Controllers\Api\LookupController::class, 'departmentsShow'])->name('departments.show')->middleware('permission:department.view');
+    Route::post('departments', [\App\Http\Controllers\Api\LookupController::class, 'departmentsStore'])->name('departments.store')->middleware('permission:department.create');
+    Route::put('departments/{department}', [\App\Http\Controllers\Api\LookupController::class, 'departmentsUpdate'])->name('departments.update')->middleware('permission:department.update');
+    Route::delete('departments/{department}', [\App\Http\Controllers\Api\LookupController::class, 'departmentsDestroy'])->name('departments.destroy')->middleware('permission:department.delete');
 });

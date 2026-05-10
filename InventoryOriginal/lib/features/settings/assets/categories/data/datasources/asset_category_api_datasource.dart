@@ -22,12 +22,17 @@ class AssetCategoryApiDataSource implements AssetCategoryDatasource {
 
   @override
   Future<void> createCategory(AssetCategoryModel category) async {
-    await apiClient.dio.post('/categories', data: category.toJson());
+    await apiClient.dio.post('/categories', data: {
+      'id': category.id,
+      'name': category.name,
+    });
   }
 
   @override
   Future<void> updateCategory(AssetCategoryModel category) async {
-    await apiClient.dio.put('/categories/${category.id}', data: category.toJson());
+    await apiClient.dio.put('/categories/${category.id}', data: {
+      'name': category.name,
+    });
   }
 
   @override

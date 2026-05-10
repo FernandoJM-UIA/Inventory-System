@@ -3,8 +3,8 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../../../features/assets/domain/entities/asset.dart' as dom_asset;
 import '../../../../../../features/auth/domain/entities/user.dart';
-import '../../../../assets/sections/domain/entities/section.dart';
-import '../../../../assets/sections/domain/repositories/section_repository.dart';
+import '../../../../assets/categories/domain/entities/asset_category.dart';
+import '../../../../assets/categories/domain/repositories/asset_category_repository.dart';
 import '../../../../../user_management/domain/repositories/user_repository.dart';
 import '../../../../../../features/assets/domain/repositories/asset_repository.dart';
 import '../../../../../../features/assets/domain/entities/asset_history_log.dart';
@@ -19,14 +19,14 @@ class ImportRepositoryImpl implements ImportRepository {
   final CsvParserDataSource _csvParser;
   
   final UserRepository _userRepository;
-  final SectionRepository _sectionRepository;
+  final AssetCategoryRepository _categoryRepository;
   final AssetRepository _assetRepository;
 
   ImportRepositoryImpl(
     this._converter,
     this._csvParser,
     this._userRepository,
-    this._sectionRepository,
+    this._categoryRepository,
     this._assetRepository,
   );
 
@@ -42,7 +42,7 @@ class ImportRepositoryImpl implements ImportRepository {
       // 3. FETCH EXISTING DATA
       // EXPLICIT CASTING enforced to prevent Type Mismatch in `orElse`
       var existingUsers = (await _userRepository.getUsers()).cast<User>();
-      var existingSections = (await _sectionRepository.getSections()).cast<Section>();
+      var existingCategories = (await _categoryRepository.getCategories()).cast<AssetCategory>();
       
       // 4. VALIDATE & MATCH USERS
       List<ImportItem<ParsingUser>> validatedUsers = [];
@@ -89,30 +89,29 @@ class ImportRepositoryImpl implements ImportRepository {
          }
       }
       
-      // 5. VALIDATE & MATCH SECTIONS
-      List<ImportItem<ParsingSection>> validatedSections = [];
-      for (var importSection in rawState.sections) {
+      // 5. VALIDATE & MATCH CATEGORIES
+      List<ImportItem<ParsingCategory>> validatedCategories = [];
+      for (var importCategory in rawState.categories) {
           // Strict String-Based Matching
-          var match = existingSections.firstWhere(
-            (s) => s.name.toLowerCase().trim() == importSection.data.name.toLowerCase().trim(),
-            orElse: () => const Section(id: '', name: '') // Return strictly explicit Section
+          var match = existingCategories.firstWhere(
+            (s) => s.name.toLowerCase().trim() == importCategory.data.name.toLowerCase().trim(),
+            orElse: () => const AssetCategory(id: '', name: '', isActive: true) 
           );
           
           if (match.id.isNotEmpty) {
             // Exists
-             validatedSections.add(ImportItem(
-               id: importSection.id, 
-               data: ParsingSection(
+             validatedCategories.add(ImportItem(
+               id: importCategory.id, 
+               data: ParsingCategory(
                  name: match.name, 
-                 description: match.description, 
                  matchedId: match.id
                ),
                isNew: false,
                status: ImportStatus.valid
              ));
           } else {
-            // New Section
-             validatedSections.add(importSection.copyWith(
+            // New Category
+             validatedCategories.add(importCategory.copyWith(
                status: ImportStatus.valid 
              ));
           }
@@ -141,13 +140,13 @@ class ImportRepositoryImpl implements ImportRepository {
             warnings.add("Assigned user has errors.");
          }
          
-         // 6b. Check Section Reference
-         var linkedSection = validatedSections.firstWhere(
-           (s) => s.data.name.toLowerCase() == importAsset.data.sectionName.toLowerCase(),
-           orElse: () => ImportItem(id: '', data: const ParsingSection(name: 'Unknown'), isNew: true)
+         // 6b. Check Category Reference
+         var linkedCategory = validatedCategories.firstWhere(
+           (s) => s.data.name.toLowerCase() == importAsset.data.categoryName.toLowerCase(),
+           orElse: () => ImportItem(id: '', data: const ParsingCategory(name: 'Unknown'), isNew: true)
          );
-          if (linkedSection.data.name == 'Unknown') {
-            errors.add("Section '${importAsset.data.sectionName}' failed to parse or match.");
+          if (linkedCategory.data.name == 'Unknown') {
+            errors.add("Category '${importAsset.data.categoryName}' failed to parse or match.");
          }
 
          // 6c. Data Checks
@@ -175,7 +174,7 @@ class ImportRepositoryImpl implements ImportRepository {
       
       return ImportResult.success(ImportSessionState(
         users: validatedUsers,
-        sections: validatedSections,
+        categories: validatedCategories,
         assets: validatedAssets
       ));
       
@@ -191,22 +190,21 @@ class ImportRepositoryImpl implements ImportRepository {
         return ImportResult.failure("Cannot commit import with blocking errors.");
       }
       
-      Map<String, String> sectionNameMap = {};
+      Map<String, String> categoryNameMap = {};
       
-      // 1. Commit Sections
-      for (var sectionItem in state.sections) {
-         if (sectionItem.isNew && sectionItem.status != ImportStatus.deleted && sectionItem.data.matchedId == null) {
+      // 1. Commit Categories
+      for (var categoryItem in state.categories) {
+         if (categoryItem.isNew && categoryItem.status != ImportStatus.deleted && categoryItem.data.matchedId == null) {
              String newId = const Uuid().v4();
-             await _sectionRepository.createSection(Section(
+             await _categoryRepository.createCategory(AssetCategory(
                id: newId, 
-               name: sectionItem.data.name, 
-               description: sectionItem.data.description,
+               name: categoryItem.data.name, 
                isActive: true
              ));
-             sectionNameMap[sectionItem.data.name.toLowerCase()] = newId;
+             categoryNameMap[categoryItem.data.name.toLowerCase()] = newId;
          } else {
-             if (sectionItem.data.matchedId != null) {
-                sectionNameMap[sectionItem.data.name.toLowerCase()] = sectionItem.data.matchedId!;
+             if (categoryItem.data.matchedId != null) {
+                categoryNameMap[categoryItem.data.name.toLowerCase()] = categoryItem.data.matchedId!;
              }
          }
       }
@@ -256,10 +254,10 @@ class ImportRepositoryImpl implements ImportRepository {
           continue;
         }
         
-        String? realSectionId = sectionNameMap[assetItem.data.sectionName.toLowerCase()];
+        String? realCategoryId = categoryNameMap[assetItem.data.categoryName.toLowerCase()];
         String? realUserId = userTempIdToRealId[assetItem.data.assignedUserTempId];
         
-        if (realSectionId == null || realUserId == null) continue;
+        if (realCategoryId == null || realUserId == null) continue;
         
         String newAssetId = const Uuid().v4();
         
@@ -268,7 +266,7 @@ class ImportRepositoryImpl implements ImportRepository {
           name: assetItem.data.name,
           uiaNumber: assetItem.data.uiaNumber,
           serialNumber: assetItem.data.serialNumber, // Validator will handle optional logic
-          sectionId: realSectionId,
+          categoryId: realCategoryId,
           locationId: assetItem.data.location ?? '',
           unitOfMeasureId: assetItem.data.unitOfMeasure,
           assignedUserId: realUserId,

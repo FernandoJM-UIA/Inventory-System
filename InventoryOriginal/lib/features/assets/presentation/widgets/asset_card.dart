@@ -122,7 +122,7 @@ class AssetCard extends StatelessWidget {
                   const SizedBox(width: 12),
                   _InfoBadge(
                     icon: Icons.category_outlined,
-                    label: asset.sectionId,
+                    label: asset.categoryId,
                   ),
                 ],
               ),

@@ -87,7 +87,7 @@ class _AssetDetailsScreenState extends ConsumerState<AssetDetailsScreen> {
           _DetailSection(
             title: "Categorization",
             children: [
-              _DetailRow(label: "Section", value: asset.sectionId),
+              _DetailRow(label: "Category", value: asset.categoryId),
               _DetailRow(label: "Location", value: asset.locationId),
               _DetailRow(label: "Unit", value: asset.unitOfMeasure),
             ],

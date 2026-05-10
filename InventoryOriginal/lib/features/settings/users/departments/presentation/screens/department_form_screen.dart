@@ -16,39 +16,33 @@ class DepartmentFormScreen extends ConsumerStatefulWidget {
 class _DepartmentFormScreenState extends ConsumerState<DepartmentFormScreen> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
-  late TextEditingController _descriptionController;
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.existingDepartment?.name ?? '');
-    _descriptionController = TextEditingController(text: widget.existingDepartment?.description ?? '');
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _descriptionController.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     if (_formKey.currentState!.validate()) {
       final name = _nameController.text.trim();
-      final description = _descriptionController.text.trim();
       
       try {
         if (widget.existingDepartment != null) {
           final updated = widget.existingDepartment!.copyWith(
             name: name,
-            description: description,
           );
           await ref.read(departmentListControllerProvider.notifier).updateDepartment(updated);
         } else {
           final newDepartment = Department(
             id: const Uuid().v4(),
             name: name,
-            description: description,
           );
           await ref.read(departmentListControllerProvider.notifier).createDepartment(newDepartment);
         }
@@ -120,12 +114,6 @@ class _DepartmentFormScreenState extends ConsumerState<DepartmentFormScreen> {
                 }
                 return null;
               },
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _descriptionController,
-              decoration: _buildInputDecoration('Description (Optional)', Icons.description),
-              maxLines: 3,
             ),
             const SizedBox(height: 32),
             SizedBox(

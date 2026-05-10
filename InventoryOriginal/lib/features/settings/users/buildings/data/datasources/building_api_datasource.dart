@@ -22,12 +22,17 @@ class BuildingApiDataSource implements BuildingDataSource {
 
   @override
   Future<void> createBuilding(BuildingModel building) async {
-    await apiClient.dio.post('/buildings', data: building.toJson());
+    await apiClient.dio.post('/buildings', data: {
+      'id': building.id,
+      'name': building.name,
+    });
   }
 
   @override
   Future<void> updateBuilding(BuildingModel building) async {
-    await apiClient.dio.put('/buildings/${building.id}', data: building.toJson());
+    await apiClient.dio.put('/buildings/${building.id}', data: {
+      'name': building.name,
+    });
   }
 
   @override

@@ -21,7 +21,7 @@ void main() {
       name: 'New Asset',
       serialNumber: 'SN123',
       uiaNumber: 'UIA123',
-      sectionId: 'test_section',
+      categoryId: 'test_category',
       locationId: 'test_location',
       unitOfMeasureId: 'Unit',
       status: AssetStatus.available,

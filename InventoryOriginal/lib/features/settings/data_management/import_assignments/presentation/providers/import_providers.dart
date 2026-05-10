@@ -10,7 +10,7 @@ import '../../data/repositories/import_repository_impl.dart';
 
 // Dependency Providers
 import '../../../../../assets/presentation/providers/asset_providers.dart';
-import '../../../../assets/sections/presentation/providers/section_providers.dart';
+import '../../../../assets/categories/presentation/providers/asset_category_providers.dart';
 import '../../../../../../features/user_management/presentation/providers/user_providers.dart';
 
 // --- Data Source Providers ---
@@ -30,7 +30,7 @@ final importRepositoryProvider = Provider<ImportRepository>((ref) {
     ref.read(xlsToCsvConverterProvider),
     ref.read(csvParserProvider),
     ref.watch(userRepositoryProvider),
-    ref.watch(sectionRepositoryProvider), 
+    ref.watch(assetCategoryRepositoryProvider), 
     ref.watch(assetRepositoryProvider),
   );
 });

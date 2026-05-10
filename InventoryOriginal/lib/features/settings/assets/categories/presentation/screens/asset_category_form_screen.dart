@@ -16,101 +16,128 @@ class AssetCategoryFormScreen extends ConsumerStatefulWidget {
 class _AssetCategoryFormScreenState extends ConsumerState<AssetCategoryFormScreen> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
-  late TextEditingController _descriptionController;
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.existingCategory?.name ?? '');
-    _descriptionController = TextEditingController(text: widget.existingCategory?.description ?? '');
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _descriptionController.dispose();
     super.dispose();
   }
 
-  Future<void> _save() async {
+  Future<void> _submit() async {
     if (_formKey.currentState!.validate()) {
-      final category = AssetCategory(
-        id: widget.existingCategory?.id ?? const Uuid().v4(),
-        name: _nameController.text.trim(),
-        description: _descriptionController.text.trim().isEmpty ? null : _descriptionController.text.trim(),
-        isActive: true,
-      );
+      final name = _nameController.text.trim();
 
       try {
-        await ref.read(assetCategoryListControllerProvider.notifier).saveCategory(category);
+        if (widget.existingCategory != null) {
+          final updated = widget.existingCategory!.copyWith(
+            name: name,
+          );
+          await ref.read(assetCategoryListControllerProvider.notifier).updateCategory(updated);
+        } else {
+          final newCategory = AssetCategory(
+            id: const Uuid().v4(),
+            name: name,
+          );
+          await ref.read(assetCategoryListControllerProvider.notifier).createCategory(newCategory);
+        }
+
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Category saved successfully')),
+            SnackBar(
+              content: Text(widget.existingCategory != null
+                  ? 'Category updated successfully'
+                  : 'Category created successfully'),
+            ),
           );
           Navigator.pop(context);
         }
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error saving category: $e')),
+            SnackBar(content: Text('Error: $e')),
           );
         }
       }
     }
   }
 
+  InputDecoration _buildInputDecoration(String label, IconData icon) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon, color: Colors.grey[600]),
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: Colors.grey[300]!),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: Colors.grey[300]!),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFFE53935), width: 2),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.grey[50],
       appBar: AppBar(
-        title: Text(widget.existingCategory == null ? 'New Category' : 'Edit Category'),
-        leading: IconButton(
-          icon: const Icon(Icons.close),
-          onPressed: () => Navigator.pop(context),
-        ),
+        title: Text(widget.existingCategory != null ? 'Edit Category' : 'New Category'),
+        centerTitle: true,
+        backgroundColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextFormField(
-                controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Name',
-                  border: OutlineInputBorder(),
-                ),
-                validator: (value) =>
-                    value == null || value.trim().isEmpty ? 'Name is required' : null,
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _descriptionController,
-                decoration: const InputDecoration(
-                  labelText: 'Description',
-                  border: OutlineInputBorder(),
-                ),
-                maxLines: 3,
-              ),
-              const SizedBox(height: 24),
-              ElevatedButton(
-                onPressed: _save,
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            TextFormField(
+              controller: _nameController,
+              decoration: _buildInputDecoration('Category Name', Icons.category),
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Please enter a name';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 32),
+            SizedBox(
+              height: 56,
+              child: ElevatedButton(
+                onPressed: _submit,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blueAccent,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  backgroundColor: const Color(0xFFE53935),
+                  foregroundColor: Colors.white,
+                  elevation: 4,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                 ),
-                child: const Text(
-                  'Save Category',
-                  style: TextStyle(fontSize: 16, color: Colors.white),
+                child: Text(
+                  widget.existingCategory != null ? 'Update Category' : 'Save Category',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

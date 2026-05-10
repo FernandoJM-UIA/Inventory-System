@@ -10,10 +10,7 @@ class Building extends Model
 {
     use HasUuids, HasFactory;
 
-    protected $fillable = ['department_id', 'name', 'description'];
+    protected $fillable = ['name'];
 
-    public function department()
-    {
-        return $this->belongsTo(Department::class);
-    }
+
 }

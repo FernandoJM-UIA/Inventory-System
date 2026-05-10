@@ -22,12 +22,18 @@ class UnitApiDataSource implements UnitDatasource {
 
   @override
   Future<void> createUnit(UnitOfMeasureModel unit) async {
-    await apiClient.dio.post('/units', data: unit.toJson());
+    await apiClient.dio.post('/units', data: {
+      'name': unit.name,
+      'abbreviation': unit.abbreviation,
+    });
   }
 
   @override
   Future<void> updateUnit(UnitOfMeasureModel unit) async {
-    await apiClient.dio.put('/units/${unit.id}', data: unit.toJson());
+    await apiClient.dio.put('/units/${unit.id}', data: {
+      'name': unit.name,
+      'abbreviation': unit.abbreviation,
+    });
   }
 
   @override

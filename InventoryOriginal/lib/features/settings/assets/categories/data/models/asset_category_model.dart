@@ -4,7 +4,6 @@ class AssetCategoryModel extends AssetCategory {
   const AssetCategoryModel({
     required super.id,
     required super.name,
-    super.description,
     super.isActive,
   });
 
@@ -12,7 +11,6 @@ class AssetCategoryModel extends AssetCategory {
     return AssetCategoryModel(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
-      description: json['description']?.toString(),
       isActive: json['isActive'] ?? true,
     );
   }
@@ -21,7 +19,6 @@ class AssetCategoryModel extends AssetCategory {
     return {
       'id': id,
       'name': name,
-      'description': description,
       'isActive': isActive,
     };
   }
@@ -30,7 +27,6 @@ class AssetCategoryModel extends AssetCategory {
     return AssetCategoryModel(
       id: category.id,
       name: category.name,
-      description: category.description,
       isActive: category.isActive,
     );
   }

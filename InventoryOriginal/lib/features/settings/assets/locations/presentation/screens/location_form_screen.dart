@@ -15,19 +15,16 @@ class LocationFormScreen extends ConsumerStatefulWidget {
 class _LocationFormScreenState extends ConsumerState<LocationFormScreen> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
-  late TextEditingController _addressController;
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.existingLocation?.name ?? '');
-    _addressController = TextEditingController(text: widget.existingLocation?.address ?? '');
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _addressController.dispose();
     super.dispose();
   }
 
@@ -38,14 +35,12 @@ class _LocationFormScreenState extends ConsumerState<LocationFormScreen> {
           final updatedLocation = Location(
             id: widget.existingLocation!.id,
             name: _nameController.text.trim(),
-            address: _addressController.text.trim(),
             isActive: widget.existingLocation!.isActive,
           );
           await ref.read(locationListControllerProvider.notifier).updateLocation(updatedLocation);
         } else {
           await ref.read(locationListControllerProvider.notifier).addLocation(
             _nameController.text.trim(),
-            _addressController.text.trim(),
           );
         }
         if (mounted) {
@@ -105,22 +100,7 @@ class _LocationFormScreenState extends ConsumerState<LocationFormScreen> {
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        prefixIcon: const Icon(Icons.store),
-                      ),
-                      validator: (value) {
-                        return (value == null || value.isEmpty) ? 'Required' : null;
-                      },
-                    ),
-                    const SizedBox(height: 20),
-                    TextFormField(
-                      controller: _addressController,
-                      decoration: InputDecoration(
-                        labelText: 'Address',
-                        hintText: 'e.g. 123 Street Name',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        prefixIcon: const Icon(Icons.location_on_outlined),
+                        prefixIcon: const Icon(Icons.public),
                       ),
                       validator: (value) {
                         return (value == null || value.isEmpty) ? 'Required' : null;

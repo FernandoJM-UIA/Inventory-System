@@ -23,6 +23,7 @@ class AssetAssignment extends Model
     protected $casts = [
         'assigned_at' => 'datetime',
         'returned_at' => 'datetime',
+        'return_deadline' => 'datetime',
     ];
 
     public function asset() { return $this->belongsTo(Asset::class); }

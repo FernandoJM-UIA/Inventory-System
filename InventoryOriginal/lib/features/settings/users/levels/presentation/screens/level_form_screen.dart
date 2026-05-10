@@ -16,45 +16,33 @@ class LevelFormScreen extends ConsumerStatefulWidget {
 class _LevelFormScreenState extends ConsumerState<LevelFormScreen> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
-  late TextEditingController _descriptionController;
-  late TextEditingController _rankController;
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.existingLevel?.name ?? '');
-    _descriptionController = TextEditingController(text: widget.existingLevel?.description ?? '');
-    _rankController = TextEditingController(text: widget.existingLevel?.rank.toString() ?? '');
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _descriptionController.dispose();
-    _rankController.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     if (_formKey.currentState!.validate()) {
       final name = _nameController.text.trim();
-      final description = _descriptionController.text.trim();
-      final rank = int.tryParse(_rankController.text.trim()) ?? 0;
 
       try {
         if (widget.existingLevel != null) {
           final updated = widget.existingLevel!.copyWith(
             name: name,
-            description: description,
-            rank: rank,
           );
           await ref.read(levelListControllerProvider.notifier).updateLevel(updated);
         } else {
           final newLevel = Level(
             id: const Uuid().v4(),
             name: name,
-            description: description,
-            rank: rank,
           );
           await ref.read(levelListControllerProvider.notifier).createLevel(newLevel);
         }
@@ -126,27 +114,6 @@ class _LevelFormScreenState extends ConsumerState<LevelFormScreen> {
                 }
                 return null;
               },
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _rankController,
-              decoration: _buildInputDecoration('Rank (Numeric)', Icons.format_list_numbered),
-              keyboardType: TextInputType.number,
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Please enter a rank';
-                }
-                if (int.tryParse(value) == null) {
-                  return 'Please enter a valid number';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _descriptionController,
-              decoration: _buildInputDecoration('Description (Optional)', Icons.description),
-              maxLines: 3,
             ),
             const SizedBox(height: 32),
             SizedBox(

@@ -51,10 +51,6 @@ class AppPermissions {
   static const String levelUpdate = 'level.update';
   static const String levelDelete = 'level.delete';
 
-  static const String sectionView = 'section.view';
-  static const String sectionCreate = 'section.create';
-  static const String sectionUpdate = 'section.update';
-  static const String sectionDelete = 'section.delete';
 
   static const String departmentView = 'department.view';
   static const String departmentCreate = 'department.create';

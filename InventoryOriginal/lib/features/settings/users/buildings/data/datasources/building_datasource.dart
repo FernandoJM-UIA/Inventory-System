@@ -11,9 +11,9 @@ abstract class BuildingDataSource {
 
 class BuildingInMemoryDataSource implements BuildingDataSource {
   final List<BuildingModel> _buildings = [
-    const BuildingModel(id: 'bld-1', name: 'Main HQ', address: '123 Tech Blvd'),
-    const BuildingModel(id: 'bld-2', name: 'Warehouse A', address: '456 Storage Ln'),
-    const BuildingModel(id: 'bld-3', name: 'Research Center', address: '789 Science Ct'),
+    const BuildingModel(id: 'bld-1', name: 'Main HQ'),
+    const BuildingModel(id: 'bld-2', name: 'Warehouse A'),
+    const BuildingModel(id: 'bld-3', name: 'Research Center'),
   ];
 
   @override

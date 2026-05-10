@@ -11,10 +11,10 @@ abstract class DepartmentDataSource {
 
 class DepartmentInMemoryDataSource implements DepartmentDataSource {
   final List<DepartmentModel> _departments = [
-    const DepartmentModel(id: 'dep-1', name: 'IT', description: 'Information Technology'),
-    const DepartmentModel(id: 'dep-2', name: 'HR', description: 'Human Resources'),
-    const DepartmentModel(id: 'dep-3', name: 'Sales', description: 'Sales & Marketing'),
-    const DepartmentModel(id: 'dep-4', name: 'Operations', description: 'Logistics & Ops'),
+    const DepartmentModel(id: 'dep-1', name: 'IT'),
+    const DepartmentModel(id: 'dep-2', name: 'HR'),
+    const DepartmentModel(id: 'dep-3', name: 'Sales'),
+    const DepartmentModel(id: 'dep-4', name: 'Operations'),
   ];
 
   @override

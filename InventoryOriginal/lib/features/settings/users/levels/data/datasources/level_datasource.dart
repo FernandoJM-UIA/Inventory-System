@@ -11,10 +11,10 @@ abstract class LevelDataSource {
 
 class LevelInMemoryDataSource implements LevelDataSource {
   final List<LevelModel> _levels = [
-    const LevelModel(id: 'lvl-1', name: 'Junior', rank: 1, description: 'Entry level'),
-    const LevelModel(id: 'lvl-2', name: 'Mid-Senior', rank: 2, description: 'Experienced'),
-    const LevelModel(id: 'lvl-3', name: 'Senior', rank: 3, description: 'Lead / Expert'),
-    const LevelModel(id: 'lvl-4', name: 'Manager', rank: 4, description: 'Team Lead'),
+    const LevelModel(id: 'lvl-1', name: 'Junior'),
+    const LevelModel(id: 'lvl-2', name: 'Mid-Senior'),
+    const LevelModel(id: 'lvl-3', name: 'Senior'),
+    const LevelModel(id: 'lvl-4', name: 'Manager'),
   ];
 
   @override

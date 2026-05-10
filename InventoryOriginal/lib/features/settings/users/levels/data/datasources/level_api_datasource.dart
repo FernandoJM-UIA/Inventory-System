@@ -22,12 +22,17 @@ class LevelApiDataSource implements LevelDataSource {
 
   @override
   Future<void> createLevel(LevelModel level) async {
-    await apiClient.dio.post('/levels', data: level.toJson());
+    await apiClient.dio.post('/levels', data: {
+      'id': level.id,
+      'name': level.name,
+    });
   }
 
   @override
   Future<void> updateLevel(LevelModel level) async {
-    await apiClient.dio.put('/levels/${level.id}', data: level.toJson());
+    await apiClient.dio.put('/levels/${level.id}', data: {
+      'name': level.name,
+    });
   }
 
   @override

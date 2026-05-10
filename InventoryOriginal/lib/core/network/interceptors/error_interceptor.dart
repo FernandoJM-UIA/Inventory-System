@@ -20,19 +20,20 @@ class ErrorInterceptor extends Interceptor {
 
       // 🔍 Parse Laravel-style response safely
       if (data is Map<String, dynamic>) {
+        // Safe extraction with fallback
         message = data['message']?.toString() ?? message;
 
-        if (data['errors'] is Map<String, dynamic>) {
-          final rawErrors = data['errors'] as Map<String, dynamic>;
+        if (data['errors'] != null && data['errors'] is Map) {
+          final rawErrors = data['errors'] as Map<dynamic, dynamic>;
 
           errors = rawErrors.map((key, value) {
             if (value is List) {
               return MapEntry(
-                key,
+                key.toString(),
                 value.map((e) => e.toString()).toList(),
               );
             }
-            return MapEntry(key, [value.toString()]);
+            return MapEntry(key.toString(), [value.toString()]);
           });
         }
       }

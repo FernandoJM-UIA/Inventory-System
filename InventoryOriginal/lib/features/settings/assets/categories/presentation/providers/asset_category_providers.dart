@@ -35,14 +35,19 @@ class AssetCategoryListController extends StateNotifier<AsyncValue<List<AssetCat
     }
   }
 
-  Future<void> saveCategory(AssetCategory category) async {
+  Future<void> createCategory(AssetCategory category) async {
     try {
-      if (category.id.isEmpty) {
-        // Create (conceptually, though ID handles edit/new in our mock logic usually)
-        await _repository.createCategory(category);
-      } else {
-        await _repository.updateCategory(category);
-      }
+      await _repository.createCategory(category);
+      await loadCategories();
+    } catch (e) {
+      await loadCategories();
+      rethrow;
+    }
+  }
+
+  Future<void> updateCategory(AssetCategory category) async {
+    try {
+      await _repository.updateCategory(category);
       await loadCategories();
     } catch (e) {
       await loadCategories();

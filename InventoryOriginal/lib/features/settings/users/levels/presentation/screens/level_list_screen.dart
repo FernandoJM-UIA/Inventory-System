@@ -74,7 +74,6 @@ class LevelListScreen extends ConsumerWidget {
                     level.name,
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
-                  subtitle: Text('Rank: ${level.rank}'),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

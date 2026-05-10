@@ -4,7 +4,6 @@ class BuildingModel extends Building {
   const BuildingModel({
     required super.id,
     required super.name,
-    required super.address,
     super.isActive,
   });
 
@@ -12,7 +11,6 @@ class BuildingModel extends Building {
     return BuildingModel(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
-      address: json['address']?.toString() ?? '',
       isActive: json['isActive'] ?? true,
     );
   }
@@ -21,7 +19,6 @@ class BuildingModel extends Building {
     return {
       'id': id,
       'name': name,
-      'address': address,
       'isActive': isActive,
     };
   }
@@ -30,7 +27,6 @@ class BuildingModel extends Building {
     return BuildingModel(
       id: entity.id,
       name: entity.name,
-      address: entity.address,
       isActive: entity.isActive,
     );
   }

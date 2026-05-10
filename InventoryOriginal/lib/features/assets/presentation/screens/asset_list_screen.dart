@@ -233,11 +233,9 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
   @override
   Widget build(BuildContext context) {
     final assetState = ref.watch(assetControllerProvider);
-    final authService = ref.watch(authorizationServiceProvider);
-    final canCreate = authService.can(AppPermissions.assetCreate);
+
     
     // For legacy logic preservation:
-    final isGuest = !authService.isAuthenticated;
 
     return ProcessingOverlay(
       isVisible: _isProcessing,
@@ -657,7 +655,9 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                              setState(() {
                                if (isSelected) {
                                  _selectedAssetIds.remove(asset.id);
-                                 if (_selectedAssetIds.isEmpty) _isSelectionMode = false;
+                                 if (_selectedAssetIds.isEmpty) {
+                                   _isSelectionMode = false;
+                                 }
                                } else {
                                  _selectedAssetIds.add(asset.id);
                                }
@@ -688,7 +688,9 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                                             _selectedAssetIds.add(asset.id);
                                           } else {
                                             _selectedAssetIds.remove(asset.id);
-                                            if (_selectedAssetIds.isEmpty) _isSelectionMode = false;
+                                            if (_selectedAssetIds.isEmpty) {
+                                              _isSelectionMode = false;
+                                            }
                                           }
                                         });
                                       },

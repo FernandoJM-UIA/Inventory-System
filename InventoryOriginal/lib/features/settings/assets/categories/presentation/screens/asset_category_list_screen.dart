@@ -74,7 +74,6 @@ class AssetCategoryListScreen extends ConsumerWidget {
                     category.name,
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
-                  subtitle: Text(category.description ?? 'No description'),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

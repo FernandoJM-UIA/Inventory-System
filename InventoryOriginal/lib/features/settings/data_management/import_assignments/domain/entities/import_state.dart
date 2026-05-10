@@ -46,23 +46,23 @@ class ImportItem<T> extends Equatable {
 class ImportSessionState extends Equatable {
   final List<ImportItem<ParsingAsset>> assets;
   final List<ImportItem<ParsingUser>> users;
-  final List<ImportItem<ParsingSection>> sections;
+  final List<ImportItem<ParsingCategory>> categories;
 
   const ImportSessionState({
     this.assets = const [],
     this.users = const [],
-    this.sections = const [],
+    this.categories = const [],
   });
   
   ImportSessionState copyWith({
     List<ImportItem<ParsingAsset>>? assets,
     List<ImportItem<ParsingUser>>? users,
-    List<ImportItem<ParsingSection>>? sections,
+    List<ImportItem<ParsingCategory>>? categories,
   }) {
     return ImportSessionState(
       assets: assets ?? this.assets,
       users: users ?? this.users,
-      sections: sections ?? this.sections,
+      categories: categories ?? this.categories,
     );
   }
   
@@ -71,7 +71,7 @@ class ImportSessionState extends Equatable {
     users.any((u) => u.errorMessages.isNotEmpty && u.status != ImportStatus.softDeleted);
 
   @override
-  List<Object?> get props => [assets, users, sections];
+  List<Object?> get props => [assets, users, categories];
 }
 
 
@@ -80,7 +80,7 @@ class ParsingAsset extends Equatable {
   final String name;
   final String uiaNumber;
   final String serialNumber;
-  final String sectionName; // Link to Section
+  final String categoryName; // Link to Category
   final String assignedUserTempId; // Link to ParsingUser.id
   final String? location;
   final String unitOfMeasure;
@@ -89,7 +89,7 @@ class ParsingAsset extends Equatable {
       required this.name,
       required this.uiaNumber,
       required this.serialNumber,
-      required this.sectionName,
+      required this.categoryName,
       required this.assignedUserTempId,
       this.location,
       this.unitOfMeasure = 'piece',
@@ -99,7 +99,7 @@ class ParsingAsset extends Equatable {
     String? name,
     String? uiaNumber,
     String? serialNumber,
-    String? sectionName,
+    String? categoryName,
     String? assignedUserTempId,
     String? location,
     String? unitOfMeasure,
@@ -108,7 +108,7 @@ class ParsingAsset extends Equatable {
       name: name ?? this.name,
       uiaNumber: uiaNumber ?? this.uiaNumber,
       serialNumber: serialNumber ?? this.serialNumber,
-      sectionName: sectionName ?? this.sectionName,
+      categoryName: categoryName ?? this.categoryName,
       assignedUserTempId: assignedUserTempId ?? this.assignedUserTempId,
       location: location ?? this.location,
       unitOfMeasure: unitOfMeasure ?? this.unitOfMeasure,
@@ -116,7 +116,7 @@ class ParsingAsset extends Equatable {
   }
 
   @override
-  List<Object?> get props => [name, uiaNumber, serialNumber, sectionName, assignedUserTempId, location, unitOfMeasure];
+  List<Object?> get props => [name, uiaNumber, serialNumber, categoryName, assignedUserTempId, location, unitOfMeasure];
 }
 
 class ParsingUser extends Equatable {
@@ -153,29 +153,25 @@ class ParsingUser extends Equatable {
   List<Object?> get props => [tempId, firstName, lastName, email, employeeId];
 }
 
-class ParsingSection extends Equatable {
+class ParsingCategory extends Equatable {
   final String name;
-  final String? description;
-  final String? matchedId; // If matched with existing DB section
+  final String? matchedId; // If matched with existing DB category
   
-  const ParsingSection({
+  const ParsingCategory({
     required this.name,
-    this.description,
     this.matchedId,
   });
 
-  ParsingSection copyWith({
+  ParsingCategory copyWith({
     String? name,
-    String? description,
     String? matchedId,
   }) {
-    return ParsingSection(
+    return ParsingCategory(
       name: name ?? this.name,
-      description: description ?? this.description,
       matchedId: matchedId ?? this.matchedId,
     );
   }
 
   @override
-  List<Object?> get props => [name, description, matchedId];
+  List<Object?> get props => [name, matchedId];
 }

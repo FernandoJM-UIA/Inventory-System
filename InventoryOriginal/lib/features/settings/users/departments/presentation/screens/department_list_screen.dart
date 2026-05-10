@@ -74,7 +74,6 @@ class DepartmentListScreen extends ConsumerWidget {
                     department.name,
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
-                  subtitle: Text(department.description ?? 'No description'),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

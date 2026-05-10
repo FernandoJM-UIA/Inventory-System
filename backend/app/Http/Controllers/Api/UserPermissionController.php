@@ -59,7 +59,7 @@ class UserPermissionController extends Controller
 
     public function revoke(RevokePermissionRequest $request, User $user): JsonResponse
     {
-        $this->service->revoke($user, $request->permission_code);
+        $this->service->revoke($user, $request->permission_code, $request->permission_id);
 
         return $this->success(
             $this->service->getPermissions($user),

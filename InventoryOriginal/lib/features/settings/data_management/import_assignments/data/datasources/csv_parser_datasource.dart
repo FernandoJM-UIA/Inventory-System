@@ -18,9 +18,9 @@ class CsvParserDataSourceImpl implements CsvParserDataSource {
     // 2. State to populate
     List<ImportItem<ParsingUser>> users = [];
     List<ImportItem<ParsingAsset>> assets = [];
-    List<ImportItem<ParsingSection>> sections = [];
+    List<ImportItem<ParsingCategory>> categories = [];
     
-    String currentSectionName = '';
+    String currentCategoryName = '';
     ParsingUser? currentUser;
     String? employeeId;
     String? employeeName;
@@ -95,16 +95,16 @@ class CsvParserDataSourceImpl implements CsvParserDataSource {
               String potentialSection = rowStrings[0];
               
               if (potentialSection.isNotEmpty && potentialSection.length > 3) {
-                 currentSectionName = potentialSection;
+                 currentCategoryName = potentialSection;
                  
-                 // Add Section if unique
-                 if (!sections.any((s) => s.data.name.toLowerCase() == currentSectionName.toLowerCase())) {
-                   sections.add(ImportItem(
-                     id: _uuid.v4(),
-                     data: ParsingSection(name: currentSectionName, description: 'Imported Section'),
-                     isNew: true,
-                     status: ImportStatus.pending
-                   ));
+                 // Add Category if unique
+                 if (!categories.any((s) => s.data.name.toLowerCase() == currentCategoryName.toLowerCase())) {
+                    categories.add(ImportItem(
+                      id: _uuid.v4(),
+                      data: ParsingCategory(name: currentCategoryName),
+                      isNew: true,
+                      status: ImportStatus.pending
+                    ));
                  }
               }
               continue;
@@ -121,7 +121,7 @@ class CsvParserDataSourceImpl implements CsvParserDataSource {
                 name: desc,
                 uiaNumber: uia,
                 serialNumber: serie,
-                sectionName: currentSectionName,
+                categoryName: currentCategoryName,
                 assignedUserTempId: currentUser.tempId,
                 location: '',
                 unitOfMeasure: 'piece'
@@ -140,7 +140,7 @@ class CsvParserDataSourceImpl implements CsvParserDataSource {
     return ImportSessionState(
       users: users,
       assets: assets,
-      sections: sections,
+      categories: categories,
     );
   }
 

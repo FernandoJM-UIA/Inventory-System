@@ -74,7 +74,6 @@ class BuildingListScreen extends ConsumerWidget {
                     building.name,
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
-                  subtitle: Text(building.address),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

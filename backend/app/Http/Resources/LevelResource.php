@@ -12,9 +12,8 @@ class LevelResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
-            'level_number' => $this->level_number,
-            'building_id' => $this->building_id,
-            'building' => $this->whenLoaded('building', fn() => new BuildingResource($this->building)),
+            'created_at' => $this->created_at,
+            'updated_at' => $this->updated_at,
         ];
     }
 }

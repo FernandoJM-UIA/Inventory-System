@@ -10,10 +10,7 @@ class Level extends Model
 {
     use HasUuids, HasFactory;
 
-    protected $fillable = ['building_id', 'name', 'level_number'];
+    protected $fillable = ['name'];
 
-    public function building()
-    {
-        return $this->belongsTo(Building::class);
-    }
+
 }

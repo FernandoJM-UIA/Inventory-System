@@ -12,9 +12,8 @@ class BuildingResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
-            'description' => $this->description,
-            'department_id' => $this->department_id,
-            'department' => $this->whenLoaded('department', fn() => new DepartmentResource($this->department)),
+            'created_at' => $this->created_at,
+            'updated_at' => $this->updated_at,
         ];
     }
 }

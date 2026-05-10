@@ -10,7 +10,7 @@ import '../../domain/entities/asset.dart';
 import '../controllers/asset_controller.dart';
 import '../providers/asset_providers.dart';
 import '../../../../core/services/scanner_service.dart';
-import '../../../../core/auth/authorization_service.dart';
+
 import '../../../../core/auth/app_permissions.dart';
 import '../../../../core/presentation/widgets/permission_gate.dart';
 
@@ -489,8 +489,11 @@ class _AssetActionScreenState extends ConsumerState<AssetActionScreen> {
                                         activeColor: actionColor,
                                         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                                         onChanged: (val) => setState(() {
-                                          if (val == true) _selectedAssetIds.add(asset.id);
-                                          else _selectedAssetIds.remove(asset.id);
+                                          if (val == true) {
+                                            _selectedAssetIds.add(asset.id);
+                                          } else {
+                                            _selectedAssetIds.remove(asset.id);
+                                          }
                                         }),
                                         title: Text(asset.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                                         subtitle: Padding(

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 import 'package:inventory_ibero/features/settings/assets/locations/domain/entities/location.dart';
 import 'package:inventory_ibero/features/settings/assets/locations/domain/repositories/location_repository.dart';
 import 'package:inventory_ibero/features/settings/assets/locations/data/datasources/location_datasource.dart';
@@ -35,12 +36,11 @@ class LocationListController extends StateNotifier<AsyncValue<List<Location>>> {
     }
   }
 
-  Future<void> addLocation(String name, String address) async {
+  Future<void> addLocation(String name) async {
     try {
       final newLocation = Location(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        id: const Uuid().v4(),
         name: name,
-        address: address,
         isActive: true,
       );
       await _repository.createLocation(newLocation);

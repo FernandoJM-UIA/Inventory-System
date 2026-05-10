@@ -35,9 +35,9 @@ class AssetResource extends JsonResource
                 return $this->assignments->map(fn ($a) => [
                     'id'              => $a->id,
                     'notes'           => $a->notes,
-                    'return_deadline' => $a->return_deadline,
+                    'return_deadline' => $a->return_deadline?->toIso8601String(),
                     'assigned_at'     => $a->created_at?->toIso8601String(),
-                    'returned_at'     => $a->returned_at,
+                    'returned_at'     => $a->returned_at?->toIso8601String(),
                     'user'            => $a->relationLoaded('user') && $a->user ? [
                         'id'    => $a->user->id,
                         'email' => $a->user->email,
@@ -61,7 +61,7 @@ class AssetResource extends JsonResource
             $base['current_assignment'] = [
                 'id'              => $activeAssignment->id,
                 'notes'           => $activeAssignment->notes,
-                'return_deadline' => $activeAssignment->return_deadline,
+                'return_deadline' => $activeAssignment->return_deadline?->toIso8601String(),
                 'assigned_at'     => $activeAssignment->created_at?->toIso8601String(),
             ];
 

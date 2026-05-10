@@ -5,12 +5,12 @@ import '../providers/import_controller.dart';
 
 class EditableUserTable extends ConsumerWidget {
   final List<ImportItem<ParsingUser>> users;
-  final List<ImportItem<ParsingSection>> sections; // Just for context if needed
+  final List<ImportItem<ParsingCategory>> categories; // Just for context if needed
 
   const EditableUserTable({
     super.key,
     required this.users,
-    required this.sections,
+    required this.categories,
   });
 
   @override
@@ -19,22 +19,22 @@ class EditableUserTable extends ConsumerWidget {
     // Let's show all but highlight new ones.
     
     return ListView.builder(
-      itemCount: users.length + sections.length + 2, // Headers
+      itemCount: users.length + categories.length + 2, // Headers
       itemBuilder: (context, index) {
         // Sections Section
-        if (index == 0) return const Padding(padding: EdgeInsets.all(8), child: Text("Sections Found", style: TextStyle(fontWeight: FontWeight.bold)));
+        if (index == 0) return const Padding(padding: EdgeInsets.all(8), child: Text("Categories Found", style: TextStyle(fontWeight: FontWeight.bold)));
         
-        if (index <= sections.length) {
-          final section = sections[index - 1];
+        if (index <= categories.length) {
+          final category = categories[index - 1];
           return ListTile(
-            leading: Icon(Icons.category, color: section.isNew ? Colors.green : Colors.grey),
-            title: Text(section.data.name),
-            subtitle: section.isNew ? const Text("New Section") : const Text("Existing Section"),
+            leading: Icon(Icons.category, color: category.isNew ? Colors.green : Colors.grey),
+            title: Text(category.data.name),
+            subtitle: category.isNew ? const Text("New Category") : const Text("Existing Category"),
           );
         }
         
         // Users Section
-        int userIndex = index - sections.length - 2;
+        int userIndex = index - categories.length - 2;
         if (userIndex == -1) return const Padding(padding: EdgeInsets.all(8), child: Text("Users Found", style: TextStyle(fontWeight: FontWeight.bold)));
 
         final user = users[userIndex];

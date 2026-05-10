@@ -14,6 +14,9 @@ class RevokePermissionRequest extends FormRequest
     {
         return [
             'permission_code' => 'required|string|exists:permissions,code',
+            // Optional: target a specific interval by its pivot UUID.
+            // When omitted, all intervals for the permission_code are removed.
+            'permission_id'   => 'sometimes|nullable|uuid',
         ];
     }
 }

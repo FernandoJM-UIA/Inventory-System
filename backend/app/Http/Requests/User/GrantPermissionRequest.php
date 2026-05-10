@@ -10,8 +10,14 @@ use Illuminate\Foundation\Http\FormRequest;
  * Batch shape:
  * {
  *   "permissions": [
- *     {"code": "asset.change_status", "effect": "allow", "scope": "team",
- *      "allowed_statuses": ["assigned","available"]}
+ *     {
+ *       "code": "asset.change_status",
+ *       "effect": "allow",          // optional, default: allow
+ *       "scope": "team",            // optional
+ *       "valid_from": "YYYY-MM-DD HH:MM:SS",   // optional
+ *       "valid_until": "YYYY-MM-DD HH:MM:SS",  // optional — NOTE: no colon in key name
+ *       "allowed_statuses": ["assigned","available"]  // optional
+ *     }
  *   ]
  * }
  *
@@ -72,5 +78,46 @@ class GrantPermissionRequest extends FormRequest
             'valid_from'       => $this->valid_from       ?? null,
             'valid_until'      => $this->valid_until      ?? null,
         ]];
+    }
+
+    /**
+     * Reject unknown keys inside each batch permission item.
+     *
+     * The top-level RejectsUnknownFields trait only checks root payload keys and
+     * never inspects the contents of nested arrays. A typo like "valid_until:"
+     * (colon inside the key name) would therefore be silently ignored, leaving
+     * valid_until as null and the interval open-ended.
+     *
+     * This validator catches exactly that class of mistake.
+     */
+    public function withValidator($validator): void
+    {
+        if (! $this->has('permissions')) {
+            return;
+        }
+
+        $allowedItemKeys = [
+            'code', 'effect', 'scope',
+            'valid_from', 'valid_until',
+            'allowed_statuses',
+        ];
+
+        $validator->after(function ($v) use ($allowedItemKeys) {
+            foreach ((array) $this->input('permissions', []) as $index => $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+
+                $unknownKeys = array_diff(array_keys($item), $allowedItemKeys);
+
+                foreach ($unknownKeys as $bad) {
+                    $v->errors()->add(
+                        "permissions.{$index}.{$bad}",
+                        "Unknown field \"$bad\" in permissions[{$index}]. "
+                        . 'Did you mean one of: ' . implode(', ', $allowedItemKeys) . '?'
+                    );
+                }
+            }
+        });
     }
 }

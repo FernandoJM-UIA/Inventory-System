@@ -42,7 +42,7 @@ class LookupController extends Controller
     }
     public function categoriesDestroy(Category $category) {
         $category->delete();
-        return $this->success(null, 'Category deleted successfully');
+        return response()->json(['success' => true, 'message' => 'Category deleted successfully']);
     }
 
     // ── Units of Measure ──────────────────────────────────────────────────
@@ -62,67 +62,67 @@ class LookupController extends Controller
     }
     public function unitsDestroy(UnitOfMeasure $unit) {
         $unit->delete();
-        return $this->success(null, 'Unit deleted successfully');
+        return response()->json(['success' => true, 'message' => 'Unit deleted successfully']);
     }
 
     // ── Locations ─────────────────────────────────────────────────────────
     public function locationsIndex() {
-        return $this->success(LocationResource::collection(Location::with('level')->get()));
+        return $this->success(LocationResource::collection(Location::all()));
     }
     public function locationsShow(Location $location) {
-        return $this->success(new LocationResource($location->load('level')));
+        return $this->success(new LocationResource($location));
     }
     public function locationsStore(StoreLookupRequest $request) {
         $location = Location::create($request->validated());
-        return $this->success(new LocationResource($location->load('level')), 'Location created successfully', 201);
+        return $this->success(new LocationResource($location), 'Location created successfully', 201);
     }
     public function locationsUpdate(UpdateLookupRequest $request, Location $location) {
         $location->update($request->validated());
-        return $this->success(new LocationResource($location->load('level')), 'Location updated successfully');
+        return $this->success(new LocationResource($location), 'Location updated successfully');
     }
     public function locationsDestroy(Location $location) {
         $location->delete();
-        return $this->success(null, 'Location deleted successfully');
+        return response()->json(['success' => true, 'message' => 'Location deleted successfully']);
     }
 
     // ── Buildings ─────────────────────────────────────────────────────────
     public function buildingsIndex() {
-        return $this->success(BuildingResource::collection(Building::with('department')->get()));
+        return $this->success(BuildingResource::collection(Building::all()));
     }
     public function buildingsShow(Building $building) {
-        return $this->success(new BuildingResource($building->load('department')));
+        return $this->success(new BuildingResource($building));
     }
     public function buildingsStore(StoreLookupRequest $request) {
         $building = Building::create($request->validated());
-        return $this->success(new BuildingResource($building->load('department')), 'Building created successfully', 201);
+        return $this->success(new BuildingResource($building), 'Building created successfully', 201);
     }
     public function buildingsUpdate(UpdateLookupRequest $request, Building $building) {
         $building->update($request->validated());
-        return $this->success(new BuildingResource($building->load('department')), 'Building updated successfully');
+        return $this->success(new BuildingResource($building), 'Building updated successfully');
     }
     public function buildingsDestroy(Building $building) {
         $building->delete();
-        return $this->success(null, 'Building deleted successfully');
+        return response()->json(['success' => true, 'message' => 'Building deleted successfully']);
     }
 
     // ── Levels ────────────────────────────────────────────────────────────
     public function levelsIndex() {
-        return $this->success(LevelResource::collection(Level::with('building')->get()));
+        return $this->success(LevelResource::collection(Level::all()));
     }
     public function levelsShow(Level $level) {
-        return $this->success(new LevelResource($level->load('building')));
+        return $this->success(new LevelResource($level));
     }
     public function levelsStore(StoreLookupRequest $request) {
         $level = Level::create($request->validated());
-        return $this->success(new LevelResource($level->load('building')), 'Level created successfully', 201);
+        return $this->success(new LevelResource($level), 'Level created successfully', 201);
     }
     public function levelsUpdate(UpdateLookupRequest $request, Level $level) {
         $level->update($request->validated());
-        return $this->success(new LevelResource($level->load('building')), 'Level updated successfully');
+        return $this->success(new LevelResource($level), 'Level updated successfully');
     }
     public function levelsDestroy(Level $level) {
         $level->delete();
-        return $this->success(null, 'Level deleted successfully');
+        return response()->json(['success' => true, 'message' => 'Level deleted successfully']);
     }
 
     // ── Departments ───────────────────────────────────────────────────────
@@ -142,6 +142,6 @@ class LookupController extends Controller
     }
     public function departmentsDestroy(Department $department) {
         $department->delete();
-        return $this->success(null, 'Department deleted successfully');
+        return response()->json(['success' => true, 'message' => 'Department deleted successfully']);
     }
 }

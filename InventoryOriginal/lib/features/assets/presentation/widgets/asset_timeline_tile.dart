@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../utils/history_visual_mapper.dart';
 import 'package:inventory_ibero/core/utils/date_formatter.dart';
-import '../../domain/entities/asset.dart';
+
 import '../../domain/entities/asset_history_log.dart';
 
 class AssetTimelineTile extends StatelessWidget {

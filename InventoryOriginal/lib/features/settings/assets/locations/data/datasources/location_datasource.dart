@@ -10,9 +10,9 @@ abstract class LocationDatasource {
 
 class LocationInMemoryDatasource implements LocationDatasource {
   final List<LocationModel> _locations = [
-    const LocationModel(id: '1', name: 'Main Warehouse', address: '123 Industrial Park', isActive: true),
-    const LocationModel(id: '2', name: 'Downtown Branch', address: '456 Market St', isActive: true),
-    const LocationModel(id: '3', name: 'HQ Office', address: '789 Corp Blvd', isActive: true),
+    const LocationModel(id: '1', name: 'Main Warehouse', isActive: true),
+    const LocationModel(id: '2', name: 'Downtown Branch', isActive: true),
+    const LocationModel(id: '3', name: 'HQ Office', isActive: true),
   ];
 
   @override

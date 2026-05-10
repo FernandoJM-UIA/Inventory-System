@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 import 'package:inventory_ibero/features/settings/assets/units/domain/entities/unit_of_measure.dart';
 import 'package:inventory_ibero/features/settings/assets/units/domain/repositories/unit_repository.dart';
 import 'package:inventory_ibero/features/settings/assets/units/data/datasources/unit_datasource.dart';
@@ -38,7 +39,7 @@ class UnitListController extends StateNotifier<AsyncValue<List<UnitOfMeasure>>> 
   Future<void> addUnit(String name, String abbreviation) async {
     try {
       final newUnit = UnitOfMeasure(
-        id: DateTime.now().millisecondsSinceEpoch.toString(), // Simple ID gen
+        id: const Uuid().v4(),
         name: name,
         abbreviation: abbreviation,
         isActive: true,

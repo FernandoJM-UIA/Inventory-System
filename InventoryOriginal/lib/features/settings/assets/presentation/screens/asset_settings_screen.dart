@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../units/presentation/screens/unit_list_screen.dart';
 import '../../locations/presentation/screens/location_list_screen.dart';
-import '../../sections/presentation/screens/section_list_screen.dart';
 import '../../categories/presentation/screens/asset_category_list_screen.dart';
 import '../../../presentation/widgets/configuration_card.dart';
 import '../../../../../core/auth/authorization_service.dart';
@@ -43,22 +42,6 @@ class AssetSettingsScreen extends ConsumerWidget {
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => const LocationListScreen()),
-          ),
-        ),
-      );
-      cards.add(const SizedBox(height: 12));
-    }
-
-    if (authService.can(AppPermissions.sectionView)) {
-      cards.add(
-        ConfigurationCard(
-          title: 'Sections',
-          subtitle: 'Manage inventory sections',
-          icon: Icons.grid_view,
-          iconColor: Colors.green,
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const SectionListScreen()),
           ),
         ),
       );

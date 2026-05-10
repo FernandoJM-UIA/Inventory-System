@@ -10,10 +10,7 @@ class Location extends Model
 {
     use HasUuids, HasFactory;
 
-    protected $fillable = ['level_id', 'name', 'description'];
+    protected $fillable = ['name'];
 
-    public function level()
-    {
-        return $this->belongsTo(Level::class);
-    }
+
 }

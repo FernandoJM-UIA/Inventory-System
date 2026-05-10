@@ -72,7 +72,8 @@ class User extends Authenticatable
     public function directPermissions()
     {
         return $this->belongsToMany(Permission::class, 'user_permissions')
-            ->withPivot('effect', 'valid_from', 'valid_until', 'granted_by', 'scope', 'allowed_statuses')
+            ->using(\App\Models\Pivots\UserPermission::class)
+            ->withPivot(['id', 'effect', 'valid_from', 'valid_until', 'granted_by', 'scope', 'allowed_statuses'])
             ->withTimestamps();
     }
 
@@ -81,83 +82,149 @@ class User extends Authenticatable
         return $this->hasMany(AssetAssignment::class, 'user_id');
     }
 
-    protected static array $globalPermissionCache = [];
+    /**
+     * Per-instance permission cache.
+     * Scope: single request/model-instance lifetime.
+     * Not shared between instances — fresh() gets a clean cache automatically.
+     */
+    private array $permissionCache = [];
 
-    public function clearPermissionCache()
+    /**
+     * Reset the cache for this instance (e.g., after granting/revoking).
+     */
+    public function clearPermissionCache(): void
     {
-        self::$globalPermissionCache = [];
+        $this->permissionCache = [];
         $this->unsetRelation('directPermissions');
         $this->unsetRelation('roles');
+    }
+
+    /**
+     * No-op static flush kept for backward compatibility with test helpers
+     * and any code that still calls User::flushPermissionCache().
+     */
+    public static function flushPermissionCache(): void
+    {
+        // Instance-level cache — nothing to flush globally.
+        // Kept for API stability.
     }
 
     public function hasPermission($code)
     {
         $cacheKey = $this->id . ':' . $code;
 
-        if (array_key_exists($cacheKey, self::$globalPermissionCache)) {
-            return self::$globalPermissionCache[$cacheKey];
+        if (array_key_exists($cacheKey, $this->permissionCache)) {
+            return $this->permissionCache[$cacheKey];
         }
 
-        // 1. Check direct overrides (user_permissions)
-        $override = $this->directPermissions()
-            ->where('code', $code)
-            ->where(function ($query) {
-                $query->whereNull('user_permissions.valid_from')
-                      ->orWhere('user_permissions.valid_from', '<=', now());
-            })
-            ->where(function ($query) {
-                $query->whereNull('user_permissions.valid_until')
-                      ->orWhere('user_permissions.valid_until', '>=', now());
-            })
-            ->first();
+        $now = now();
 
-        if ($override) {
-            return self::$globalPermissionCache[$cacheKey] = ($override->pivot->effect === 'allow');
-        }
+        // ── Build the reusable active-window subquery ─────────────────────
+        // (valid_from IS NULL OR valid_from <= now)
+        // AND (valid_until IS NULL OR valid_until >= now)
+        $activeWindow = function ($q) use ($now) {
+            $q->where(function ($q2) use ($now) {
+                $q2->whereNull('user_permissions.valid_from')
+                   ->orWhere('user_permissions.valid_from', '<=', $now);
+            })->where(function ($q2) use ($now) {
+                $q2->whereNull('user_permissions.valid_until')
+                   ->orWhere('user_permissions.valid_until', '>=', $now);
+            });
+        };
 
-        // 2. Check Role mappings
-        $hasRolePerm = $this->roles()
-            ->whereHas('permissions', function ($q) use ($code) {
-                $q->where('code', $code);
+        // 1. Fast EXISTS check for an active DENY — deny wins immediately.
+        $activeDenyExists = \Illuminate\Support\Facades\DB::table('user_permissions')
+            ->join('permissions', 'permissions.id', '=', 'user_permissions.permission_id')
+            ->where('user_permissions.user_id', $this->id)
+            ->where('permissions.code', $code)
+            ->where('user_permissions.effect', 'deny')
+            ->where(function ($q) use ($now) {
+                $q->whereNull('user_permissions.valid_from')
+                  ->orWhere('user_permissions.valid_from', '<=', $now);
+            })
+            ->where(function ($q) use ($now) {
+                $q->whereNull('user_permissions.valid_until')
+                  ->orWhere('user_permissions.valid_until', '>=', $now);
             })
             ->exists();
 
-        return self::$globalPermissionCache[$cacheKey] = $hasRolePerm;
+        if ($activeDenyExists) {
+            return $this->permissionCache[$cacheKey] = false;
+        }
+
+        // 2. EXISTS check for an active ALLOW override.
+        $activeAllowExists = \Illuminate\Support\Facades\DB::table('user_permissions')
+            ->join('permissions', 'permissions.id', '=', 'user_permissions.permission_id')
+            ->where('user_permissions.user_id', $this->id)
+            ->where('permissions.code', $code)
+            ->where('user_permissions.effect', 'allow')
+            ->where(function ($q) use ($now) {
+                $q->whereNull('user_permissions.valid_from')
+                  ->orWhere('user_permissions.valid_from', '<=', $now);
+            })
+            ->where(function ($q) use ($now) {
+                $q->whereNull('user_permissions.valid_until')
+                  ->orWhere('user_permissions.valid_until', '>=', $now);
+            })
+            ->exists();
+
+        if ($activeAllowExists) {
+            return $this->permissionCache[$cacheKey] = true;
+        }
+
+        // 3. Fall back to role permissions.
+        $hasRolePerm = $this->roles()
+            ->whereHas('permissions', fn ($q) => $q->where('code', $code))
+            ->exists();
+
+        return $this->permissionCache[$cacheKey] = $hasRolePerm;
     }
 
     /**
-     * Get the flat array of all currently active permission codes.
-     * Respects roles, direct permissions, allow/deny effects, and temporal constraints.
+     * Return the flat array of all currently ACTIVE permission codes.
+     *
+     * Algorithm (deterministic):
+     *   1. Collect role permission codes via a single EXISTS-based query.
+     *   2. Query ONLY active direct rows from DB (temporal filter in SQL).
+     *   3. Build activeDenySet and activeAllowSet.
+     *   4. Merge role codes + activeAllowSet → unique → remove activeDenySet.
+     *
+     * Frontend contract: returns ["code1", "code2", ...] — active only.
      */
     public function getEffectivePermissions(): array
     {
-        // 1. Base permissions from Roles
+        $now = now();
+
+        // 1. Role permissions — single query.
         $rolePermissionCodes = Permission::whereHas('roles', function ($q) {
-            $q->whereHas('users', fn($u) => $u->where('users.id', $this->id));
+            $q->whereHas('users', fn ($u) => $u->where('users.id', $this->id));
         })->pluck('code')->toArray();
 
-        // 2. Direct permissions (active today)
-        $directRows = $this->directPermissions()
-            ->where(function ($q) {
+        // 2. Active direct rows only — temporal filter applied in SQL.
+        $activeDirectRows = \Illuminate\Support\Facades\DB::table('user_permissions')
+            ->join('permissions', 'permissions.id', '=', 'user_permissions.permission_id')
+            ->where('user_permissions.user_id', $this->id)
+            ->where(function ($q) use ($now) {
                 $q->whereNull('user_permissions.valid_from')
-                  ->orWhere('user_permissions.valid_from', '<=', now());
+                  ->orWhere('user_permissions.valid_from', '<=', $now);
             })
-            ->where(function ($q) {
+            ->where(function ($q) use ($now) {
                 $q->whereNull('user_permissions.valid_until')
-                  ->orWhere('user_permissions.valid_until', '>=', now());
+                  ->orWhere('user_permissions.valid_until', '>=', $now);
             })
-            ->get(['code', 'effect']);
+            ->select('permissions.code', 'user_permissions.effect')
+            ->get();
 
-        $denied  = $directRows->where('pivot.effect', 'deny')->pluck('code')->toArray();
-        $granted = $directRows->where('pivot.effect', 'allow')->pluck('code')->toArray();
+        // 3. Build deduplicated deny/allow sets.
+        $activeDenySet  = $activeDirectRows->where('effect', 'deny')->pluck('code')->unique()->toArray();
+        $activeAllowSet = $activeDirectRows->where('effect', 'allow')->pluck('code')->unique()->toArray();
 
-        // 3. Final merge (Role perms + Direct allows) - Direct denies
-        $effective = collect($rolePermissionCodes)
-            ->merge($granted)
+        // 4. Merge and apply precedence.
+        return collect($rolePermissionCodes)
+            ->merge($activeAllowSet)
             ->unique()
-            ->reject(fn($code) => in_array($code, $denied))
-            ->values();
-
-        return $effective->toArray();
+            ->reject(fn ($code) => in_array($code, $activeDenySet))
+            ->values()
+            ->toArray();
     }
 }
