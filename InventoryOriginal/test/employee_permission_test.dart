@@ -71,6 +71,7 @@ class FakeAssetRepository implements AssetRepository {
   // Stubs for other methods
   @override Future<void> addAsset(Asset asset) async {}
   @override Future<void> addAssets(List<Asset> assets) async {}
+  @override Future<Asset?> lookupAssetByUia(String uiaNumber) async => null;
   @override Future<BulkStatusResult> bulkUpdateStatus({required List<String> assetIds, required String status, String? assignedTo, String? returnDeadline, String? notes}) async => throw UnimplementedError();
   @override Future<void> deleteAsset(String id) async {}
   @override Future<void> deleteAssets(List<String> ids) async {}

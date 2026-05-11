@@ -35,7 +35,7 @@ class AssetRepositoryImpl implements AssetRepository {
       );
       return models;
     } catch (e) {
-      throw const ServerFailure('Failed to fetch assets');
+      throw ServerFailure(e.toString());
     }
   }
 
@@ -45,8 +45,16 @@ class AssetRepositoryImpl implements AssetRepository {
       final model = await dataSource.getAssetById(id);
       return model;
     } catch (e) {
-      throw const ServerFailure('Failed to fetch asset detail');
+      throw ServerFailure(e.toString());
     }
+  }
+
+  @override
+  Future<Asset?> lookupAssetByUia(String uiaNumber) async {
+    // Re-throw DioExceptions (403/404) so the controller can distinguish
+    // restricted vs not-found without extra backend calls.
+    final model = await dataSource.lookupAssetByUia(uiaNumber);
+    return model;
   }
 
   @override
@@ -54,22 +62,8 @@ class AssetRepositoryImpl implements AssetRepository {
     try {
       final model = AssetModel.fromEntity(asset);
       await dataSource.addAsset(model);
-
-      // Automatic History Log
-      final user = await authRepository.getCurrentUser();
-      if (user != null) {
-        final log = AssetHistoryLog(
-          id: const Uuid().v4(),
-          assetId: asset.id,
-          action: AssetAction.created,
-          performedByUserId: user.id,
-          timestamp: DateTime.now(),
-          notes: 'Asset created via App',
-        );
-        await logHistory(log);
-      }
     } catch (e) {
-      throw const ServerFailure('Failed to add asset');
+      throw ServerFailure(e.toString());
     }
   }
 
@@ -88,22 +82,8 @@ class AssetRepositoryImpl implements AssetRepository {
     try {
       final model = AssetModel.fromEntity(asset);
       await dataSource.updateAsset(model);
-
-      // Automatic History Log
-      final user = await authRepository.getCurrentUser();
-      if (user != null) {
-        final log = AssetHistoryLog(
-          id: const Uuid().v4(),
-          assetId: asset.id,
-          action: AssetAction.updated, // Changed from maintenance
-          performedByUserId: user.id,
-          timestamp: DateTime.now(),
-          notes: 'Asset updated via App',
-        );
-        await logHistory(log);
-      }
     } catch (e) {
-      throw const ServerFailure('Failed to update asset');
+      throw ServerFailure(e.toString());
     }
   }
 

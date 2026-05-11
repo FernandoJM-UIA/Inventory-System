@@ -39,7 +39,7 @@ final assetRepositoryProvider = Provider<AssetRepository>((ref) {
 // Controllers
 final assetControllerProvider = StateNotifierProvider<AssetController, AssetState>((ref) {
   final repository = ref.watch(assetRepositoryProvider);
-  return AssetController(repository, ref);
+  return AssetController(repository);
 });
 
 final historyControllerProvider = StateNotifierProvider<HistoryController, HistoryState>((ref) {

@@ -10,6 +10,11 @@ abstract class AssetRepository {
     String? search,
   });
   Future<Asset> getAssetById(String id);
+
+  /// Looks up a single asset by UIA number.
+  /// Returns null if the asset doesn't exist (404).
+  /// Throws a [DioException] with status 403 if restricted.
+  Future<Asset?> lookupAssetByUia(String uiaNumber);
   Future<void> addAsset(Asset asset);
   Future<void> addAssets(List<Asset> assets); // Batch Add
   Future<void> updateAsset(Asset asset);

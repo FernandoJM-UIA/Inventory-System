@@ -7,6 +7,7 @@ import 'package:inventory_ibero/features/users/domain/entities/user.dart';
 import 'package:inventory_ibero/features/users/presentation/controllers/user_controller.dart';
 import 'package:inventory_ibero/features/users/presentation/providers/user_providers.dart';
 import '../../domain/entities/asset.dart';
+import '../../domain/entities/scan_result.dart';
 import '../controllers/asset_controller.dart';
 import '../providers/asset_providers.dart';
 import '../../../../core/services/scanner_service.dart';
@@ -138,17 +139,55 @@ class _AssetActionScreenState extends ConsumerState<AssetActionScreen> {
 
   Future<void> _scanAsset() async {
     final code = await ScannerService().scanBarcode(context);
-    if (code == null) return;
-    final assetState = ref.read(assetControllerProvider);
-    if (assetState is! AssetLoaded) return;
-    try {
-      final asset = assetState.assets.firstWhere(
-        (a) => a.id == code || a.serialNumber == code || a.uiaNumber == code,
-      );
-      setState(() => _selectedAssetIds.add(asset.id));
-      if (mounted) _showToast('Added ${asset.name}', isSuccess: true);
-    } catch (_) {
-      if (mounted) _showToast('Asset not found: $code', isError: true);
+    if (code == null || !mounted) return;
+
+    // Show loading indicator during backend lookup
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Row(children: [
+          SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)),
+          SizedBox(width: 12),
+          Text('Resolving asset...'),
+        ]),
+        duration: Duration(seconds: 5),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+
+    final result = await ref.read(assetControllerProvider.notifier).scanAsset(code);
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+
+    switch (result.status) {
+      case ScanStatus.restricted:
+        _showToast('Access denied: You cannot view this asset.', isError: true);
+        return;
+      case ScanStatus.notFound:
+        _showToast('Asset not found: $code', isError: true);
+        return;
+      case ScanStatus.authorized:
+        final asset = result.asset!;
+
+        // 1. Duplicate prevention
+        if (_selectedAssetIds.contains(asset.id)) {
+          _showToast('${asset.name} is already in the list.');
+          return;
+        }
+
+        // 2. Validate the asset's current status against the selected action
+        if (!_selectedAction.validSourceStatuses.contains(asset.status)) {
+          _showToast(
+            'Cannot ${_selectedAction.label.toLowerCase()} "${asset.name}": '
+            'it is currently ${asset.status.name}.',
+            isError: true,
+          );
+          return;
+        }
+
+        // 3. Add to selection
+        setState(() => _selectedAssetIds.add(asset.id));
+        _showToast('Added ${asset.name}', isSuccess: true);
     }
   }
 

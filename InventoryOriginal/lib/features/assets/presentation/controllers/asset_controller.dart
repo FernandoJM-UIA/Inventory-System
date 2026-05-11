@@ -1,13 +1,11 @@
 import 'dart:developer' as dev;
-import 'package:inventory_ibero/core/auth/app_permissions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/asset.dart';
-import '../../domain/entities/asset_history_log.dart';
+
 import '../../domain/entities/bulk_status_result.dart';
 import '../../domain/entities/scan_result.dart';
 import '../../domain/repositories/asset_repository.dart';
-import '../../../auth/presentation/providers/auth_providers.dart';
-import '../../../auth/presentation/controllers/auth_controller.dart';
+
 
 abstract class AssetState {
   const AssetState();
@@ -34,9 +32,8 @@ class AssetError extends AssetState {
 
 class AssetController extends StateNotifier<AssetState> {
   final AssetRepository _repository;
-  final Ref _ref;
 
-  AssetController(this._repository, this._ref) : super(const AssetInitial()) {
+  AssetController(this._repository) : super(const AssetInitial()) {
     loadAssets();
   }
 
@@ -97,13 +94,7 @@ class AssetController extends StateNotifier<AssetState> {
     await loadAssets(searchQuery: query);
   }
 
-  String _getCurrentUserId() {
-    final authState = _ref.read(authControllerProvider);
-    if (authState is AuthAuthenticated) {
-      return authState.user.id;
-    }
-    return "unknown_user";
-  }
+
 
   Future<void> addAsset(Asset asset) async {
     try {
@@ -112,6 +103,7 @@ class AssetController extends StateNotifier<AssetState> {
       await loadAssets(); // Reload to reflect changes
     } catch (e) {
       state = AssetError(e.toString());
+      rethrow;
     }
   }
 
@@ -121,46 +113,27 @@ class AssetController extends StateNotifier<AssetState> {
       await loadAssets(); 
     } catch (e) {
       state = AssetError(e.toString());
+      rethrow;
     }
   }
 
   Future<void> deleteAsset(String id) async {
     try {
       await _repository.deleteAsset(id);
-      // Repository handles history logging? No, deleteAsset in repo might not log "Audit" action generically.
-      // Checking repo... deleteAsset just deletes. 
-      // Wait, repo.deleteAsset performs soft delete?
-      // MockRepo: "status: AssetStatus.writtenOff". 
-      // Impl: "dataSource.deleteAsset(id)". 
-      // DataSource: "assets.removeWhere". 
-      // So Impl effectively hard deletes. 
-      // If we want history, we should log it here OR in repo. 
-      // Plan said: "Keep _logHistory ONLY for deleteAsset / deleteAssets."
-      // So I will KEEP it for delete.
-      await _logHistory(id, AssetAction.audit, "Asset deleted (Soft Delete)");
       await loadAssets();
     } catch (e) {
       state = AssetError(e.toString());
+      rethrow;
     }
   }
 
   Future<void> deleteAssets(List<String> ids) async {
     try {
       await _repository.deleteAssets(ids);
-      
-      final logs = ids.map((id) => AssetHistoryLog(
-        id: DateTime.now().millisecondsSinceEpoch.toString() + id, 
-        assetId: id,
-        action: AssetAction.audit,
-        performedByUserId: _getCurrentUserId(),
-        timestamp: DateTime.now(),
-        notes: "Asset bulk deleted",
-      )).toList();
-
-      await _repository.logHistoryBatch(logs);
       await loadAssets();
     } catch (e) {
       state = AssetError(e.toString());
+      rethrow;
     }
   }
 
@@ -171,15 +144,20 @@ class AssetController extends StateNotifier<AssetState> {
     String? returnDeadline,
     String? notes,
   }) async {
-    final result = await _repository.bulkUpdateStatus(
-      assetIds: assetIds,
-      status: status,
-      assignedTo: assignedTo,
-      returnDeadline: returnDeadline,
-      notes: notes,
-    );
-    await loadAssets();
-    return result;
+    try {
+      final result = await _repository.bulkUpdateStatus(
+        assetIds: assetIds,
+        status: status,
+        assignedTo: assignedTo,
+        returnDeadline: returnDeadline,
+        notes: notes,
+      );
+      await loadAssets();
+      return result;
+    } catch (e) {
+      state = AssetError(e.toString());
+      rethrow;
+    }
   }
 
   Future<void> returnAsset(String assetId, String notes) async {
@@ -189,82 +167,50 @@ class AssetController extends StateNotifier<AssetState> {
   Future<void> updateAssetStatus(String assetId, AssetStatus newStatus, String notes) async {
     try {
       await _repository.updateAssetStatus(assetId, newStatus, notes);
-      // Repo handles history logging for status changes
       await loadAssets();
     } catch (e) {
       state = AssetError(e.toString());
-    }
-  }
-
-  Future<void> _logHistory(String assetId, AssetAction action, String notes, {String? targetUserId}) async {
-    try {
-      final log = AssetHistoryLog(
-        id: DateTime.now().millisecondsSinceEpoch.toString(), // Simple ID generation
-        assetId: assetId,
-        action: action,
-        performedByUserId: _getCurrentUserId(),
-        targetUserId: targetUserId,
-        timestamp: DateTime.now(),
-        notes: notes,
-      );
-      await _repository.logHistory(log);
-    } catch (e) {
-      // Silently fail logging to avoid blocking main action? Or state error?
-      // Ideally should not block.
+      rethrow;
     }
   }
   Future<ScanResult> scanAsset(String code) async {
     try {
-      // 1. Fetch ALL assets (bypass controller's local filtered state)
-      // We need to know if it exists globally to distinguish between "Not Found" and "Restricted"
-      final allAssets = await _repository.getAssets();
-      
-      final asset = allAssets.cast<Asset?>().firstWhere(
-        (a) => a!.uiaNumber == code || a.serialNumber == code || a.id == code,
-        orElse: () => null,
-      );
+      final asset = await _repository.lookupAssetByUia(code);
 
-      // 2. Asset Not Found
       if (asset == null) {
         return const ScanResult(
           status: ScanStatus.notFound,
-          message: "No asset found for this barcode.",
+          message: 'No asset registered with this code.',
         );
       }
 
-      // 3. User Permission Check
-      final user = _ref.read(authControllerProvider) is AuthAuthenticated 
-          ? (_ref.read(authControllerProvider) as AuthAuthenticated).user 
-          : null;
-
-      if (user == null) { 
-         // Should not happen if logged in
-         return const ScanResult(status: ScanStatus.restricted, message: "User not authenticated.");
-      }
-
-      final canViewAll = user.can(AppPermissions.assetView);
-      final isAssignedToUser = asset.assignedUserId == user.id;
-
-      if (canViewAll || isAssignedToUser) {
-        // 4. Authorized
-        return ScanResult(
-          status: ScanStatus.authorized,
-          message: "Asset found.",
-          asset: asset,
-        );
-      } else {
-        // 5. Restricted (Asset exists but assigned to another/not viewable)
+      return ScanResult(
+        status: ScanStatus.authorized,
+        message: 'Asset found.',
+        asset: asset,
+      );
+    } catch (e) {
+      // The ErrorInterceptor converts HTTP 403 → ForbiddenException
+      // and HTTP 404 → NotFoundException. We match by runtime type.
+      final errorMsg = e.toString().toLowerCase();
+      if (errorMsg.contains('forbidden') || errorMsg.contains('403') ||
+          errorMsg.contains('permission')) {
         return const ScanResult(
           status: ScanStatus.restricted,
-          message: "This asset is unavailable.",
+          message: 'This asset is restricted. You do not have permission to view it.',
         );
       }
-    } catch (e) {
+      if (errorMsg.contains('not found') || errorMsg.contains('404')) {
+        return const ScanResult(
+          status: ScanStatus.notFound,
+          message: 'No asset registered with this code.',
+        );
+      }
+      // Network/server error
       return ScanResult(
-        status: ScanStatus.notFound, 
-        message: "Error scanning asset: $e"
+        status: ScanStatus.notFound,
+        message: 'Could not reach the server. Please try again.',
       );
     }
   }
 }
-

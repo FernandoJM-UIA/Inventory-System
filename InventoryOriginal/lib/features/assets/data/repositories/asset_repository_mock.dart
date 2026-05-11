@@ -194,6 +194,17 @@ class AssetRepositoryMock implements AssetRepository {
   }
 
   @override
+  Future<Asset?> lookupAssetByUia(String uiaNumber) async {
+    try {
+      return _assets.firstWhere(
+        (a) => a.uiaNumber == uiaNumber || a.serialNumber == uiaNumber,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
   Future<void> addAsset(Asset asset) async {
     _assets.add(asset);
     _emit();

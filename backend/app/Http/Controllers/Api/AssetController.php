@@ -67,6 +67,38 @@ class AssetController extends Controller
         return $this->success(AssetResource::collection($assets)->response()->getData(true));
     }
 
+    // ─── GET /api/assets/lookup?uia_number={uia_number} ──────────────────────
+
+    public function lookup(Request $request): JsonResponse
+    {
+        $uiaNumber = $request->query('uia_number');
+
+        if (empty($uiaNumber)) {
+            return $this->error('uia_number query parameter is required.', 422);
+        }
+
+        // Find the asset globally (no scope) to detect "exists but restricted" vs "not found"
+        $asset = Asset::where('uia_number', $uiaNumber)
+            ->orWhere('serial_number', $uiaNumber)
+            ->first();
+
+        if (!$asset) {
+            return $this->error('Asset not found.', 404);
+        }
+
+        // Now enforce visibility scope for the requesting user
+        $user  = $request->user();
+        $query = $this->assetService->scopedAssetsQuery($user)->where('id', $asset->id);
+
+        if (!$query->exists()) {
+            // Asset exists globally but is outside this user's scope
+            return $this->error('You do not have permission to view this asset.', 403);
+        }
+
+        $asset->load(['category', 'location', 'unitOfMeasure', 'assignments.user']);
+        return $this->success(new AssetResource($asset), 'Asset found');
+    }
+
     // ─── GET /api/assets/{asset} ─────────────────────────────────────────────
 
     public function show(Request $request, Asset $asset): JsonResponse

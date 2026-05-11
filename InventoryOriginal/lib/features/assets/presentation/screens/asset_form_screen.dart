@@ -60,7 +60,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
     
     _selectedCategory = asset?.categoryId;
     _selectedLocation = asset?.locationId;
-    _selectedUnit = asset?.unitOfMeasure;
+    _selectedUnit = asset?.unitOfMeasureId;
     if (asset != null) {
       _selectedStatus = asset.status;
     }
@@ -234,7 +234,9 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
       createdAt: widget.existingAsset?.createdAt ?? DateTime.now(),
       assignedUserId: _assignedUserController.text.trim().isEmpty ? null : _assignedUserController.text.trim(),
       assignedDate: widget.existingAsset?.assignedDate ?? (_selectedStatus == AssetStatus.assigned ? DateTime.now() : null),
-      imageUrl: _selectedImagePath ?? widget.existingAsset?.imageUrl ?? '',
+      imageUrl: (_selectedImagePath != null && _selectedImagePath!.startsWith('http')) 
+          ? _selectedImagePath! 
+          : (widget.existingAsset?.imageUrl ?? ''),
     );
 
     try {
@@ -457,7 +459,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
                         value: unitsAsync.when(
-                          data: (units) => units.any((u) => u.name == _selectedUnit) ? _selectedUnit : null,
+                          data: (units) => units.any((u) => u.id == _selectedUnit) ? _selectedUnit : null,
                           loading: () => null,
                           error: (_, __) => null,
                         ),
@@ -466,7 +468,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
                         items: unitsAsync.when(
                           data: (units) => units
                               .where((u) => u.isActive)
-                              .map((u) => DropdownMenuItem(value: u.name, child: Text(u.name)))
+                              .map((u) => DropdownMenuItem(value: u.id, child: Text(u.name)))
                               .toList(),
                           loading: () => [],
                           error: (_, __) => [],

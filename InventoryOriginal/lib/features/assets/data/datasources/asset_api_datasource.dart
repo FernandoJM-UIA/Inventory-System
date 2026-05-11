@@ -70,13 +70,26 @@ class AssetApiDataSource implements AssetDataSource {
   }
 
   @override
+  Future<AssetModel?> lookupAssetByUia(String uiaNumber) async {
+    // 403 → DioException (restricted), 404 → DioException (not found).
+    // Both are intentionally allowed to propagate so the controller can
+    // map them to the correct ScanStatus without an extra round-trip.
+    final response = await _apiClient.dio.get(
+      '/assets/lookup',
+      queryParameters: {'uia_number': uiaNumber},
+    );
+    final unwrapped = ApiResponseHandler.unwrap(response.data);
+    return AssetModel.fromJson(unwrapped);
+  }
+
+  @override
   Future<void> addAsset(AssetModel asset) async {
     // Note: StoreAssetRequest expects category_id, location_id, etc.
     // For now we assume the model has valid IDs from somewhere or we skip for listing task.
     // The task main focus is listing.
     final response = await _apiClient.dio.post(
       '/assets',
-      data: asset.toJson(),
+      data: asset.toRequestJson(),
     );
     ApiResponseHandler.unwrap(response.data);
   }
@@ -92,7 +105,7 @@ class AssetApiDataSource implements AssetDataSource {
   Future<void> updateAsset(AssetModel asset) async {
     final response = await _apiClient.dio.put(
       '/assets/${asset.id}',
-      data: asset.toJson(),
+      data: asset.toRequestJson(),
     );
     ApiResponseHandler.unwrap(response.data);
   }

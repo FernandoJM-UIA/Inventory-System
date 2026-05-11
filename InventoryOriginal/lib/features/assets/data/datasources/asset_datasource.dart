@@ -12,6 +12,11 @@ abstract class AssetDataSource {
     String? assignedTo,
   });
   Future<AssetModel> getAssetById(String id);
+
+  /// Looks up an asset by UIA number or serial number via the backend.
+  /// Throws a [DioException] with status 403 if the asset is out of scope,
+  /// or status 404 if the asset does not exist.
+  Future<AssetModel?> lookupAssetByUia(String uiaNumber);
   Future<void> addAsset(AssetModel asset); // Single add
   Future<void> addAssets(List<AssetModel> assets); // Batch add
   Future<void> updateAsset(AssetModel asset);

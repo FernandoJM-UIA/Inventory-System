@@ -6,7 +6,7 @@ import 'package:inventory_ibero/features/assets/presentation/providers/asset_pro
 
 import 'package:inventory_ibero/features/assets/domain/entities/asset_history_log.dart';
 import 'package:inventory_ibero/features/assets/domain/entities/scan_result.dart';
-import 'package:inventory_ibero/features/assets/presentation/screens/asset_list_screen.dart';
+import 'package:inventory_ibero/features/assets/presentation/screens/asset_details_screen.dart';
 import 'package:inventory_ibero/features/assets/presentation/screens/asset_form_screen.dart';
 import 'package:inventory_ibero/features/dashboard/presentation/widgets/dashboard_activity_item.dart';
 
@@ -150,39 +150,51 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
     final scanner = ref.read(scannerServiceProvider);
     final code = await scanner.scanBarcode(context);
 
-    if (code != null && mounted) {
-      final result = await ref.read(assetControllerProvider.notifier).scanAsset(code);
+    if (code == null || !mounted) return;
 
-      if (!mounted) return;
-
-      switch (result.status) {
-        case ScanStatus.authorized:
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(result.message),
-              backgroundColor: Colors.green,
-              duration: const Duration(seconds: 1),
+    // Show a brief loading indicator while the backend resolves the asset
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Row(
+          children: [
+            SizedBox(
+              width: 18, height: 18,
+              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
             ),
-          );
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => Scaffold(
-                appBar: AppBar(title: const Text('Asset Details')),
-                body: AssetListScreen(key: ValueKey(code), initialSearchQuery: code),
-              ),
-            ),
-          );
-          break;
+            SizedBox(width: 12),
+            Text('Looking up asset...'),
+          ],
+        ),
+        duration: Duration(seconds: 5),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
 
-        case ScanStatus.restricted:
-          _showRestrictedAccessDialog(result.message);
-          break;
+    final result = await ref.read(assetControllerProvider.notifier).scanAsset(code);
 
-        case ScanStatus.notFound:
-          _showAssetNotFoundDialog(code, result.message);
-          break;
-      }
+    if (!mounted) return;
+
+    // Dismiss the loading snackbar
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+
+    switch (result.status) {
+      case ScanStatus.authorized:
+        // Navigate directly to the full Asset Details screen
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => AssetDetailsScreen(asset: result.asset!),
+          ),
+        );
+        break;
+
+      case ScanStatus.restricted:
+        _showRestrictedAccessDialog(result.message);
+        break;
+
+      case ScanStatus.notFound:
+        _showAssetNotFoundDialog(code, result.message);
+        break;
     }
   }
 

@@ -158,6 +158,18 @@ class AssetLocalDataSource implements AssetDataSource {
   }
 
   @override
+  Future<AssetModel?> lookupAssetByUia(String uiaNumber) async {
+    final assets = await getAssets();
+    try {
+      return assets.firstWhere(
+        (a) => a.uiaNumber == uiaNumber || a.serialNumber == uiaNumber,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
   Future<void> addAsset(AssetModel asset) async {
     final assets = await getAssets();
     assets.add(asset);

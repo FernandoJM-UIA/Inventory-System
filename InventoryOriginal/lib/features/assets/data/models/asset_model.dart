@@ -52,19 +52,33 @@ class AssetModel extends Asset {
     return {
       'id': id,
       'name': name,
-      'serialNumber': serialNumber,
-      'uiaNumber': uiaNumber,
-      'categoryId': categoryId,
-      'locationId': locationId,
-      'unitOfMeasureId': unitOfMeasureId,
+      'serial_number': serialNumber,
+      'uia_number': uiaNumber,
+      'category_id': categoryId,
+      'location_id': locationId,
+      'unit_of_measure_id': unitOfMeasureId,
       'status': status.toString().split('.').last,
-      'assignedUserId': assignedUserId,
-      'authorizerName': authorizerName,
-      'assignedDate': assignedDate?.toIso8601String(),
-      'deadlineDate': deadlineDate?.toIso8601String(),
-      'imageUrl': imageUrl,
-      'createdAt': createdAt.toIso8601String(),
-      'customNotes': customNotes,
+      'assigned_to_user_id': assignedUserId,
+      'authorizer_name': authorizerName,
+      'assigned_date': assignedDate?.toIso8601String(),
+      'deadline_date': deadlineDate?.toIso8601String(),
+      'image_url': imageUrl.isEmpty ? null : imageUrl,
+      'created_at': createdAt.toIso8601String(),
+      'notes': (customNotes?.isEmpty ?? true) ? null : customNotes,
+    };
+  }
+
+  /// Only fields allowed by backend StoreAssetRequest / UpdateAssetRequest
+  Map<String, dynamic> toRequestJson() {
+    return {
+      'name': name,
+      'serial_number': serialNumber.isEmpty ? null : serialNumber,
+      'uia_number': uiaNumber,
+      'category_id': categoryId,
+      'location_id': locationId,
+      'unit_of_measure_id': unitOfMeasureId,
+      'image_url': imageUrl.isEmpty ? null : imageUrl,
+      'notes': (customNotes?.isEmpty ?? true) ? null : customNotes,
     };
   }
 
