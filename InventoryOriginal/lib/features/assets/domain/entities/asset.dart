@@ -17,8 +17,12 @@ class Asset extends Equatable {
   final DateTime? deadlineDate;
   final String imageUrl;
   final DateTime createdAt;
-
   final String? customNotes;
+
+  // Display fields (optional)
+  final String? categoryName;
+  final String? locationName;
+  final String? unitOfMeasureName;
 
   const Asset({
     required this.id,
@@ -36,10 +40,13 @@ class Asset extends Equatable {
     required this.imageUrl,
     required this.createdAt,
     this.customNotes,
+    this.categoryName,
+    this.locationName,
+    this.unitOfMeasureName,
   });
 
   // Getter for UI compatibility
-  String get unitOfMeasure => unitOfMeasureId;
+  String get unitOfMeasure => unitOfMeasureName ?? unitOfMeasureId;
 
   @override
   List<Object?> get props => [
@@ -58,5 +65,8 @@ class Asset extends Equatable {
         imageUrl,
         createdAt,
         customNotes,
+        categoryName,
+        locationName,
+        unitOfMeasureName,
       ];
 }

@@ -14,7 +14,7 @@ class AuthorizationService {
   /// Refresh the user's permissions by pulling the latest session from the backend.
   Future<void> refreshPermissions() async {
     if (_refreshSession != null) {
-      await _refreshSession!();
+      await _refreshSession();
     }
   }
 

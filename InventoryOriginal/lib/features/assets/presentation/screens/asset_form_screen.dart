@@ -38,6 +38,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
   String? _selectedUnit;
   AssetStatus _selectedStatus = AssetStatus.available;
   String? _selectedImagePath;
+  bool _isLoading = false;
 
   final ImagePicker _picker = ImagePicker();
 
@@ -214,9 +215,16 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
 
   Future<void> _saveAsset() async {
     if (!_formKey.currentState!.validate()) {
-      _showToast("Please check the fields", isSuccess: false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Please correct the errors in the form"),
+          backgroundColor: Colors.red,
+        ),
+      );
       return;
     }
+
+    setState(() => _isLoading = true);
 
     final controller = ref.read(assetControllerProvider.notifier);
     final isEditing = widget.existingAsset != null;
@@ -247,14 +255,34 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
       }
 
       if (mounted) {
-        _showToast(isEditing ? 'Asset updated successfully' : 'Asset added successfully');
-        await Future.delayed(const Duration(seconds: 1)); // Wait for toast
-        if (mounted) Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(isEditing ? "Asset updated successfully" : "Asset created successfully")),
+        );
+        Navigator.pop(context);
       }
     } catch (e) {
       if (mounted) {
-        _showToast('Error: $e', isSuccess: false);
+        // Map common technical errors to friendly messages
+        String message = e.toString();
+        if (message.contains('category_id') && message.contains('uuid')) {
+          message = "Invalid category selection. Please re-select a category.";
+        } else if (message.contains('location_id') && message.contains('uuid')) {
+          message = "Invalid location selection. Please re-select a location.";
+        } else if (message.contains('uia_number') && message.contains('taken')) {
+          message = "This UIA Number is already assigned to another asset.";
+        } else if (message.contains('422')) {
+          message = "Check the form for missing or invalid data.";
+        }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -303,10 +331,11 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: state.isLoading
+      body: (state.isLoading || _isLoading)
           ? const Center(child: CircularProgressIndicator())
           : Form(
               key: _formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               child: ListView(
                 padding: const EdgeInsets.all(20),
                 children: [
@@ -375,7 +404,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
                   TextFormField(
                     controller: _nameController,
                     decoration: _buildInputDecoration("Asset Name", Icons.inventory_2),
-                    validator: (value) => value == null || value.isEmpty ? "Required" : null,
+                    validator: (value) => value == null || value.trim().isEmpty ? "Name is required" : null,
                   ),
                   const SizedBox(height: 16),
                   
@@ -397,7 +426,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
                               onPressed: _scanUiaNumber,
                             ),
                           ),
-                          validator: (value) => value == null || value.isEmpty ? "Required" : null,
+                          validator: (value) => value == null || value.trim().isEmpty ? "UIA is required" : null,
                         ),
                       ),
                     ],
@@ -407,13 +436,15 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
                   InputDecorator(
                     decoration: _buildInputDecoration("Category", Icons.category),
                     child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
+                      child: DropdownButtonFormField<String>(
                         value: categoriesAsync.when(
-                          data: (categories) => categories.any((s) => s.id == _selectedCategory) ? _selectedCategory : null,
+                          data: (cats) => cats.any((c) => c.id == _selectedCategory) ? _selectedCategory : null,
                           loading: () => null,
                           error: (_, __) => null,
                         ),
-                        isDense: true,
+                        validator: (value) => value == null || value.isEmpty ? "Please select a category" : null,
+                        decoration: const InputDecoration(border: InputBorder.none),
+                        hint: const Text("Select Category"),
                         isExpanded: true,
                         items: categoriesAsync.when(
                           data: (categories) => categories
@@ -432,13 +463,15 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
                   InputDecorator(
                     decoration: _buildInputDecoration("Location", Icons.place),
                     child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
+                      child: DropdownButtonFormField<String>(
                         value: locationsAsync.when(
-                          data: (locations) => locations.any((l) => l.id == _selectedLocation) ? _selectedLocation : null,
+                          data: (locs) => locs.any((l) => l.id == _selectedLocation) ? _selectedLocation : null,
                           loading: () => null,
                           error: (_, __) => null,
                         ),
-                        isDense: true,
+                        validator: (value) => value == null || value.isEmpty ? "Please select a location" : null,
+                        decoration: const InputDecoration(border: InputBorder.none),
+                        hint: const Text("Select Location"),
                         isExpanded: true,
                         items: locationsAsync.when(
                           data: (locations) => locations
@@ -457,13 +490,15 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
                   InputDecorator(
                     decoration: _buildInputDecoration("Unit of Measure", Icons.straighten),
                     child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
+                      child: DropdownButtonFormField<String>(
                         value: unitsAsync.when(
                           data: (units) => units.any((u) => u.id == _selectedUnit) ? _selectedUnit : null,
                           loading: () => null,
                           error: (_, __) => null,
                         ),
-                        isDense: true,
+                        validator: (value) => value == null || value.isEmpty ? "Please select a unit" : null,
+                        decoration: const InputDecoration(border: InputBorder.none),
+                        hint: const Text("Select Unit"),
                         isExpanded: true,
                         items: unitsAsync.when(
                           data: (units) => units

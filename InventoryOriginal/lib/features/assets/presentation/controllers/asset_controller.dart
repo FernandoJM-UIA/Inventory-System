@@ -1,6 +1,7 @@
 import 'dart:developer' as dev;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/asset.dart';
+import '../../../../core/network/exceptions/api_exception.dart';
 
 import '../../domain/entities/bulk_status_result.dart';
 import '../../domain/entities/scan_result.dart';
@@ -99,10 +100,9 @@ class AssetController extends StateNotifier<AssetState> {
   Future<void> addAsset(Asset asset) async {
     try {
       await _repository.addAsset(asset);
-      // Repository handles history logging
-      await loadAssets(); // Reload to reflect changes
+      await loadAssets(); 
     } catch (e) {
-      state = AssetError(e.toString());
+      _handleError(e);
       rethrow;
     }
   }
@@ -112,7 +112,7 @@ class AssetController extends StateNotifier<AssetState> {
       await _repository.updateAsset(asset);
       await loadAssets(); 
     } catch (e) {
-      state = AssetError(e.toString());
+      _handleError(e);
       rethrow;
     }
   }
@@ -122,7 +122,7 @@ class AssetController extends StateNotifier<AssetState> {
       await _repository.deleteAsset(id);
       await loadAssets();
     } catch (e) {
-      state = AssetError(e.toString());
+      _handleError(e);
       rethrow;
     }
   }
@@ -132,7 +132,7 @@ class AssetController extends StateNotifier<AssetState> {
       await _repository.deleteAssets(ids);
       await loadAssets();
     } catch (e) {
-      state = AssetError(e.toString());
+      _handleError(e);
       rethrow;
     }
   }
@@ -155,7 +155,7 @@ class AssetController extends StateNotifier<AssetState> {
       await loadAssets();
       return result;
     } catch (e) {
-      state = AssetError(e.toString());
+      _handleError(e);
       rethrow;
     }
   }
@@ -169,9 +169,29 @@ class AssetController extends StateNotifier<AssetState> {
       await _repository.updateAssetStatus(assetId, newStatus, notes);
       await loadAssets();
     } catch (e) {
-      state = AssetError(e.toString());
+      _handleError(e);
       rethrow;
     }
+  }
+
+  void _handleError(Object e) {
+    String message = e.toString();
+    
+    if (e is ValidationException) {
+      final buffer = StringBuffer();
+      e.errors.forEach((field, errors) {
+        for (var error in errors) {
+          buffer.writeln(error);
+        }
+      });
+      message = buffer.toString().trim();
+    } else if (e is ForbiddenException) {
+      message = "You do not have permission to perform this action.";
+    } else if (e is NotFoundException) {
+      message = "The requested resource was not found.";
+    }
+
+    state = AssetError(message);
   }
   Future<ScanResult> scanAsset(String code) async {
     try {

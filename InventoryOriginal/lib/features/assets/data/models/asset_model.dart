@@ -17,6 +17,9 @@ class AssetModel extends Asset {
     required super.imageUrl,
     required super.createdAt,
     super.customNotes,
+    super.categoryName,
+    super.locationName,
+    super.unitOfMeasureName,
   });
 
   factory AssetModel.fromJson(Map<String, dynamic> json) {
@@ -25,9 +28,12 @@ class AssetModel extends Asset {
       name: json['name']?.toString() ?? '',
       serialNumber: json['serial_number']?.toString() ?? '',
       uiaNumber: json['uia_number']?.toString() ?? '',
-      categoryId: json['category'] != null ? (json['category']['name']?.toString() ?? '') : '',
-      locationId: json['location'] != null ? (json['location']['name']?.toString() ?? '') : '',
-      unitOfMeasureId: json['unit_of_measure'] != null ? (json['unit_of_measure']['name']?.toString() ?? '') : '',
+      categoryId: json['category'] != null ? (json['category']['id']?.toString() ?? '') : '',
+      locationId: json['location'] != null ? (json['location']['id']?.toString() ?? '') : '',
+      unitOfMeasureId: json['unit_of_measure'] != null ? (json['unit_of_measure']['id']?.toString() ?? '') : '',
+      categoryName: json['category'] != null ? (json['category']['name']?.toString() ?? '') : null,
+      locationName: json['location'] != null ? (json['location']['name']?.toString() ?? '') : null,
+      unitOfMeasureName: json['unit_of_measure'] != null ? (json['unit_of_measure']['name']?.toString() ?? '') : null,
       status: AssetStatus.values.firstWhere(
         (e) => e.toString().split('.').last == json['status']?.toString(),
         orElse: () => AssetStatus.available,
