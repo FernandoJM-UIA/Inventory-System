@@ -36,6 +36,14 @@ class ErrorInterceptor extends Interceptor {
             return MapEntry(key.toString(), [value.toString()]);
           });
         }
+      } else {
+        // Handle HTML or text responses (common for 500 or 413)
+        print('NON_JSON_RESPONSE: $data');
+        if (statusCode == 413) {
+           message = 'The photo is too large to upload.';
+        } else if (statusCode >= 500) {
+           message = 'Server error. Please check storage permissions on backend.';
+        }
       }
 
       // 🎯 Map HTTP status → domain exception
@@ -62,6 +70,13 @@ class ErrorInterceptor extends Interceptor {
           customException = ValidationException(message, errors);
           break;
 
+        case 413:
+          customException = ApiException(
+            'The photo is too large to upload. Please try a smaller image or reduce quality.',
+            statusCode: 413,
+          );
+          break;
+        
         case 500:
         case 502:
         case 503:
@@ -101,7 +116,7 @@ class ErrorInterceptor extends Interceptor {
         DioException(
           requestOptions: err.requestOptions,
           error: ApiException(
-            'Network timeout. Please check your connection.',
+            'The request timed out. Please check your internet connection and try again.',
             statusCode: 0,
           ),
           type: DioExceptionType.unknown,
@@ -115,7 +130,7 @@ class ErrorInterceptor extends Interceptor {
         DioException(
           requestOptions: err.requestOptions,
           error: ApiException(
-            'Unable to connect to server.',
+            'Unable to connect to the server. Please ensure the backend is running and reachable.',
             statusCode: 0,
           ),
           type: DioExceptionType.unknown,
@@ -124,11 +139,19 @@ class ErrorInterceptor extends Interceptor {
     }
 
     // ❓ Unknown fallback (still normalize)
+    String errorMessage = err.message ?? 'An unexpected network error occurred.';
+    
+    // Catch common Dart/Dio internal errors and make them readable
+    if (errorMessage.contains('JsonUnsupportedObjectError') || 
+        errorMessage.contains('encodable object failed')) {
+      errorMessage = 'Internal Request Error: Failed to serialize multipart data.';
+    }
+
     return handler.reject(
       DioException(
         requestOptions: err.requestOptions,
         error: ApiException(
-          err.message ?? 'Unknown error occurred',
+          errorMessage,
           statusCode: 0,
         ),
         type: DioExceptionType.unknown,

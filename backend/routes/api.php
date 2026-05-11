@@ -38,6 +38,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // ── Asset Status (unified) ────────────────────────────────────────────
     Route::put('/assets/{asset}/status',  [AssetController::class, 'changeStatus'])->middleware('permission:asset.change_status');
+    Route::post('/assets/{asset}/image',  [AssetController::class, 'uploadImage'])->middleware('permission:asset.update');
 
     // ── Asset History & Assignments ───────────────────────────────────────
     Route::get('/assets/{asset}/history',     [AssetController::class, 'history'])->middleware('permission:asset.view|asset.view.team|asset.view.own|asset.history.view|asset.history.view.own');
@@ -48,6 +49,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/users/{user}',        [UserController::class, 'show']   )->middleware('permission:user.view|user.view.team');
     Route::post('/users',              [UserController::class, 'store']  )->middleware('permission:user.create');
     Route::put('/users/{user}',        [UserController::class, 'update'] )->middleware('permission:user.update|user.update.team');
+    Route::post('/users/{user}/image', [UserController::class, 'uploadImage']);
     Route::delete('/users/{user}',     [UserController::class, 'destroy'])->middleware('permission:user.delete');
     
     // ── User Assets ───────────────────────────────────────────────────────

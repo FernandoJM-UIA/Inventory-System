@@ -42,4 +42,6 @@ abstract class AssetRepository {
     String? assignedTo,
     String? notes,
   });
+
+  Future<Asset> uploadImage(String assetId, String filePath);
 }

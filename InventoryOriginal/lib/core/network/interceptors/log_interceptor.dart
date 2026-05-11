@@ -10,8 +10,30 @@ class ApiLogInterceptor extends Interceptor {
     if (kDebugMode) {
       developer.log('--- API REQUEST ---', name: 'NETWORK');
       developer.log('${options.method} ${options.uri}', name: 'NETWORK');
+      
       if (options.data != null) {
-        developer.log('Body: ${jsonEncode(options.data)}', name: 'NETWORK');
+        if (options.data is FormData) {
+          final formData = options.data as FormData;
+          final fields = <String, dynamic>{};
+          
+          for (var element in formData.fields) {
+            fields[element.key] = element.value;
+          }
+          
+          final files = <String, String>{};
+          for (var element in formData.files) {
+            final file = element.value;
+            files[element.key] = '${file.filename} (${file.length} bytes, ${file.contentType})';
+          }
+          
+          developer.log('Body (FormData): Fields: $fields, Files: $files', name: 'NETWORK');
+        } else {
+          try {
+            developer.log('Body: ${jsonEncode(options.data)}', name: 'NETWORK');
+          } catch (e) {
+            developer.log('Body (Not JSON): ${options.data}', name: 'NETWORK');
+          }
+        }
       }
     }
     return handler.next(options);

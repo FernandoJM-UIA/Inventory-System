@@ -324,4 +324,10 @@ class AssetLocalDataSource implements AssetDataSource {
   }) async {
     throw UnimplementedError('Use AssetApiDataSource for bulk operations');
   }
+
+  @override
+  Future<AssetModel> uploadImage(String assetId, String filePath) async {
+    // No-op for local, return existing asset
+    return await getAssetById(assetId);
+  }
 }

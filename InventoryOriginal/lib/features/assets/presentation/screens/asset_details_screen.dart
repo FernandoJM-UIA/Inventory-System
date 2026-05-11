@@ -10,6 +10,7 @@ import 'package:inventory_ibero/features/assets/domain/entities/asset_history_lo
 import 'package:inventory_ibero/core/utils/date_formatter.dart';
 import '../../../../core/auth/app_permissions.dart';
 import '../../../../core/presentation/widgets/permission_gate.dart';
+import '../../../../core/presentation/widgets/app_image_widget.dart';
 
 
 class AssetDetailsScreen extends ConsumerStatefulWidget {
@@ -75,6 +76,17 @@ class _AssetDetailsScreenState extends ConsumerState<AssetDetailsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Center(
+              child: AppImageWidget(
+                imageUrl: asset.imageUrl,
+                type: AppImageType.asset,
+                size: 200,
+                width: double.infinity,
+                height: 200,
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            const SizedBox(height: 24),
             _DetailSection(
             title: "Identification",
             children: [
@@ -251,11 +263,14 @@ class _DetailRow extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(label, style: TextStyle(color: Colors.grey[600])),
-          Text(
-            value,
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: valueColor,
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: valueColor,
+              ),
             ),
           ),
         ],

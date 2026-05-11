@@ -7,4 +7,5 @@ abstract class UserRepository {
   Future<void> deleteUser(String id); // Soft delete
   Future<void> deleteUsers(List<String> ids); // Bulk soft delete
   Future<User?> getUserById(String id);
+  Future<User> uploadImage(String userId, String filePath);
 }

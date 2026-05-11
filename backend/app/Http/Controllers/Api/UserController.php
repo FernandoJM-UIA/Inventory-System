@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Http\Requests\User\StoreUserRequest;
 use App\Http\Requests\User\UpdateUserRequest;
+use App\Http\Requests\Media\UploadImageRequest;
 use App\Http\Resources\UserResource;
+use App\Services\MediaService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -104,6 +106,11 @@ class UserController extends Controller
                 $user->roles()->attach($role->id);
             }
 
+            if ($request->hasFile('image')) {
+                $storedPath = app(\App\Services\MediaService::class)->store($request->file('image'), 'users');
+                $user->update(['profile_image_url' => $storedPath]);
+            }
+
             $user->load(['department', 'manager', 'roles']);
 
             return $this->success(new UserResource($user), 'User created successfully', 201);
@@ -141,6 +148,12 @@ class UserController extends Controller
             }
 
             $user->update($data);
+
+            if ($request->hasFile('image')) {
+                $storedPath = app(\App\Services\MediaService::class)->store($request->file('image'), 'users', $user->profile_image_url);
+                $user->update(['profile_image_url' => $storedPath]);
+            }
+
             $user->load(['department', 'manager', 'roles']);
 
             return $this->success(new UserResource($user), 'User updated successfully');
@@ -242,6 +255,43 @@ class UserController extends Controller
         return $this->success(
             \App\Http\Resources\AssetHistoryResource::collection($logs)->response()->getData(true),
             'User history retrieved successfully'
+        );
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // Phase 4.5C-A — Media Upload
+    // POST /users/{user}/image
+    // Middleware: permission:user.update  OR own profile (no extra permission needed)
+    // ─────────────────────────────────────────────────────────────────────
+
+    public function uploadImage(
+        UploadImageRequest $request,
+        User               $user,
+        MediaService       $media
+    ): JsonResponse {
+        $actor = $request->user();
+
+        // Own-profile upload is always allowed; otherwise require user.update permission
+        if ($actor->id !== $user->id && !$actor->hasPermission('user.update')) {
+            return $this->error('You are not authorized to update this user\'s photo.', 403);
+        }
+
+        // Resolve existing stored path (skip deletion for legacy/external URLs)
+        $oldPath = $user->profile_image_url;
+        if (!empty($oldPath) && (
+            str_starts_with($oldPath, 'http://') || str_starts_with($oldPath, 'https://')
+        )) {
+            $oldPath = null;
+        }
+
+        $storedPath = $media->store($request->file('image'), 'users', $oldPath);
+
+        $user->update(['profile_image_url' => $storedPath]);
+        $user->load(['department', 'manager', 'roles']);
+
+        return $this->success(
+            new UserResource($user),
+            'Profile image uploaded successfully.'
         );
     }
 }

@@ -38,21 +38,27 @@ class AuthApiDataSource implements AuthDataSource {
 
   /// Helper to map Laravel resource keys to our Flutter model keys
   Map<String, dynamic> _mapBackendUserToFrontend(Map<String, dynamic> json) {
+    final rolesList = json['roles'];
+    List rolesMapped = [];
+    if (rolesList is List) {
+      rolesMapped = rolesList.map((r) => {
+        'id': r['id']?.toString() ?? '',
+        'name': r['name']?.toString() ?? '',
+      }).toList();
+    }
+
     return {
-      'id': json['id'],
-      'email': json['email'],
-      'firstName': json['first_name'],
-      'lastName': json['last_name'],
-      'role': _extractPrimaryRole(json['roles']),
-      'allRoles': (json['roles'] as List? ?? []).map((r) => {
-        'id': r['id'],
-        'name': r['name'],
-      }).toList(),
-      'employeeNumber': json['employee_number'],
+      'id': json['id']?.toString() ?? '',
+      'email': json['email']?.toString() ?? '',
+      'firstName': json['first_name'] ?? '',
+      'lastName': json['last_name'] ?? '',
+      'role': _extractPrimaryRole(rolesList),
+      'allRoles': rolesMapped,
+      'employeeNumber': json['employee_number']?.toString(),
       'photoUrl': json['profile_image_url'],
-      'departmentId': json['department_id'],
-      'buildingId': json['building_id'],
-      'levelId': json['level_id'],
+      'departmentId': json['department_id']?.toString(),
+      'buildingId': json['building_id']?.toString(),
+      'levelId': json['level_id']?.toString(),
       'isActive': json['is_active'] ?? true,
       'effectivePermissions': json['effective_permissions'] ?? [],
     };

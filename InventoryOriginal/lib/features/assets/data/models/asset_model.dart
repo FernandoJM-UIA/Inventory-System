@@ -26,31 +26,45 @@ class AssetModel extends Asset {
     return AssetModel(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
-      serialNumber: json['serial_number']?.toString() ?? '',
-      uiaNumber: json['uia_number']?.toString() ?? '',
-      categoryId: json['category'] != null ? (json['category']['id']?.toString() ?? '') : '',
-      locationId: json['location'] != null ? (json['location']['id']?.toString() ?? '') : '',
-      unitOfMeasureId: json['unit_of_measure'] != null ? (json['unit_of_measure']['id']?.toString() ?? '') : '',
-      categoryName: json['category'] != null ? (json['category']['name']?.toString() ?? '') : null,
-      locationName: json['location'] != null ? (json['location']['name']?.toString() ?? '') : null,
-      unitOfMeasureName: json['unit_of_measure'] != null ? (json['unit_of_measure']['name']?.toString() ?? '') : null,
+      serialNumber: json['serial_number']?.toString() ?? json['serialNumber']?.toString() ?? '',
+      uiaNumber: json['uia_number']?.toString() ?? json['uiaNumber']?.toString() ?? '',
+      categoryId: (json['category'] != null && json['category'] is Map) 
+          ? (json['category']['id']?.toString() ?? '') 
+          : (json['category_id']?.toString() ?? ''),
+      locationId: (json['location'] != null && json['location'] is Map) 
+          ? (json['location']['id']?.toString() ?? '') 
+          : (json['location_id']?.toString() ?? ''),
+      unitOfMeasureId: (json['unit_of_measure'] != null && json['unit_of_measure'] is Map) 
+          ? (json['unit_of_measure']['id']?.toString() ?? '') 
+          : (json['unit_of_measure_id']?.toString() ?? ''),
+      categoryName: (json['category'] != null && json['category'] is Map) 
+          ? (json['category']['name']?.toString() ?? '') 
+          : null,
+      locationName: (json['location'] != null && json['location'] is Map) 
+          ? (json['location']['name']?.toString() ?? '') 
+          : null,
+      unitOfMeasureName: (json['unit_of_measure'] != null && json['unit_of_measure'] is Map) 
+          ? (json['unit_of_measure']['name']?.toString() ?? '') 
+          : null,
       status: AssetStatus.values.firstWhere(
         (e) => e.toString().split('.').last == json['status']?.toString(),
         orElse: () => AssetStatus.available,
       ),
-      assignedUserId: json['assigned_to_user'] != null ? json['assigned_to_user']['full_name']?.toString() : null,
+      assignedUserId: (json['assigned_to_user'] != null && json['assigned_to_user'] is Map) 
+          ? json['assigned_to_user']['full_name']?.toString() 
+          : json['assigned_to_user_id']?.toString(),
       authorizerName: null,
-      assignedDate: json['current_assignment'] != null && json['current_assignment']['assigned_at'] != null
+      assignedDate: (json['current_assignment'] != null && json['current_assignment'] is Map && json['current_assignment']['assigned_at'] != null)
           ? DateTime.tryParse(json['current_assignment']['assigned_at']?.toString() ?? '')
-          : null,
-      deadlineDate: json['current_assignment'] != null && json['current_assignment']['return_deadline'] != null
+          : (json['assigned_date'] != null ? DateTime.tryParse(json['assigned_date'].toString()) : null),
+      deadlineDate: (json['current_assignment'] != null && json['current_assignment'] is Map && json['current_assignment']['return_deadline'] != null)
           ? DateTime.tryParse(json['current_assignment']['return_deadline']?.toString() ?? '')
-          : null,
-      imageUrl: json['image_url']?.toString() ?? '',
+          : (json['deadline_date'] != null ? DateTime.tryParse(json['deadline_date'].toString()) : null),
+      imageUrl: json['image_url']?.toString() ?? json['imageUrl']?.toString() ?? '',
       createdAt: json['created_at'] != null
           ? (DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now())
           : DateTime.now(),
-      customNotes: json['notes']?.toString(),
+      customNotes: json['notes']?.toString() ?? json['customNotes']?.toString(),
     );
   }
 
@@ -83,10 +97,12 @@ class AssetModel extends Asset {
       'category_id': categoryId,
       'location_id': locationId,
       'unit_of_measure_id': unitOfMeasureId,
-      'image_url': imageUrl.isEmpty ? null : imageUrl,
+      if (imageUrl.isNotEmpty && imageUrl.startsWith('http')) 'image_url': imageUrl,
       'notes': (customNotes?.isEmpty ?? true) ? null : customNotes,
     };
   }
+  /// Returns true if the imageUrl points to a local file on the device.
+  bool get isLocalImage => imageUrl.isNotEmpty && !imageUrl.startsWith('http');
 
   factory AssetModel.fromEntity(Asset entity) {
     return AssetModel(

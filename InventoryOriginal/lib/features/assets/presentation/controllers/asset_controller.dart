@@ -1,6 +1,8 @@
 import 'dart:developer' as dev;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:dio/dio.dart';
 import '../../domain/entities/asset.dart';
+import '../../data/models/asset_model.dart';
 import '../../../../core/network/exceptions/api_exception.dart';
 
 import '../../domain/entities/bulk_status_result.dart';
@@ -176,7 +178,16 @@ class AssetController extends StateNotifier<AssetState> {
 
   void _handleError(Object e) {
     String message = e.toString();
-    
+
+    // 1. Unwrap DioException to get the inner domain exception (ApiException)
+    if (e is DioException) {
+      if (e.error != null) {
+        return _handleError(e.error!); // Recurse with the actual error
+      }
+      message = e.message ?? "A network error occurred.";
+    }
+
+    // 2. Handle ValidationException (422) with field-specific details
     if (e is ValidationException) {
       final buffer = StringBuffer();
       e.errors.forEach((field, errors) {
@@ -185,10 +196,28 @@ class AssetController extends StateNotifier<AssetState> {
         }
       });
       message = buffer.toString().trim();
-    } else if (e is ForbiddenException) {
+      if (message.isEmpty) message = e.message;
+    } 
+    else if (e is ForbiddenException) {
       message = "You do not have permission to perform this action.";
     } else if (e is NotFoundException) {
       message = "The requested resource was not found.";
+    }
+    // 3. Handle generic ApiException or other domain exceptions
+    else if (e is ApiException) {
+      message = e.message;
+    }
+
+    // 4. Final Cleanup
+    if (message.contains('DioException') && message.contains('null')) {
+      message = "A network error occurred. Please check your connection.";
+    }
+
+    if (message.startsWith('Exception: ')) {
+      message = message.replaceFirst('Exception: ', '');
+    }
+    if (message.startsWith('ApiException: ')) {
+      message = message.replaceFirst('ApiException: ', '');
     }
 
     state = AssetError(message);

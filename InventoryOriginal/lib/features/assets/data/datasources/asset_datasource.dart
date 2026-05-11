@@ -41,4 +41,6 @@ abstract class AssetDataSource {
     String? returnDeadline,
     String? notes,
   });
+
+  Future<AssetModel> uploadImage(String assetId, String filePath);
 }

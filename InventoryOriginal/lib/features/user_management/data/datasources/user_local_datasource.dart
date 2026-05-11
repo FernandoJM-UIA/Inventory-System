@@ -184,4 +184,12 @@ class UserLocalDataSource implements UserDataSource {
       return null;
     }
   }
+
+  @override
+  Future<UserModel> uploadImage(String userId, String filePath) async {
+    // No-op for local, return existing user
+    final user = await getUserById(userId);
+    if (user == null) throw Exception('User not found');
+    return user;
+  }
 }

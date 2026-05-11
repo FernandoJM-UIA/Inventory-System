@@ -5,8 +5,8 @@ class RoleModel extends Role {
 
   factory RoleModel.fromJson(Map<String, dynamic> json) {
     return RoleModel(
-      id: json['id'],
-      name: json['name'],
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
     );
   }
 
@@ -19,6 +19,8 @@ class RoleModel extends Role {
 }
 
 class UserModel extends User {
+  final String? password;
+
   const UserModel({
     required super.id,
     required super.email,
@@ -31,30 +33,33 @@ class UserModel extends User {
     super.departmentId,
     super.buildingId,
     super.levelId,
+    super.managerId,
     super.isActive,
     super.effectivePermissions,
+    this.password,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
-      id: json['id'],
-      email: json['email'],
-      firstName: json['firstName'],
-      lastName: json['lastName'],
+      id: json['id']?.toString() ?? '',
+      email: json['email']?.toString() ?? '',
+      firstName: json['firstName'] ?? json['first_name'] ?? '',
+      lastName: json['lastName'] ?? json['last_name'] ?? '',
       role: UserRole.values.firstWhere(
         (e) => e.toString().split('.').last == json['role'],
         orElse: () => UserRole.employee,
       ),
-      allRoles: (json['allRoles'] as List?)
-          ?.map((e) => RoleModel.fromJson(e as Map<String, dynamic>))
-          .toList() ?? const [],
-      employeeNumber: json['employeeNumber'],
-      photoUrl: json['photoUrl'],
-      departmentId: json['departmentId'],
-      buildingId: json['buildingId'],
-      levelId: json['levelId'],
-      isActive: json['isActive'] ?? true,
-      effectivePermissions: List<String>.from(json['effectivePermissions'] ?? []),
+      allRoles: (json['allRoles'] is List ? json['allRoles'] as List : (json['roles'] is List ? json['roles'] as List : []))
+          .map((e) => RoleModel.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      employeeNumber: json['employeeNumber']?.toString() ?? json['employee_number']?.toString(),
+      photoUrl: json['photoUrl'] ?? json['profile_image_url'] ?? json['photo_url'],
+      departmentId: json['departmentId']?.toString() ?? json['department_id']?.toString(),
+      buildingId: json['buildingId']?.toString() ?? json['building_id']?.toString(),
+      levelId: json['levelId']?.toString() ?? json['level_id']?.toString(),
+      managerId: json['managerId']?.toString() ?? json['manager_id']?.toString(),
+      isActive: json['isActive'] ?? json['is_active'] ?? true,
+      effectivePermissions: List<String>.from(json['effectivePermissions'] ?? json['effective_permissions'] ?? []),
     );
   }
 
@@ -71,10 +76,31 @@ class UserModel extends User {
       'departmentId': departmentId,
       'buildingId': buildingId,
       'levelId': levelId,
+      'managerId': managerId,
       'isActive': isActive,
       'effectivePermissions': effectivePermissions,
     };
   }
+
+  /// Converts the model to a JSON structure expected by the backend for create/update.
+  Map<String, dynamic> toRequestJson() {
+    return {
+      'first_name': firstName,
+      'last_name': lastName,
+      'email': email,
+      'employee_number': employeeNumber,
+      'department_id': departmentId,
+      'building_id': buildingId,
+      'level_id': levelId,
+      'manager_id': managerId,
+      'is_active': isActive,
+      if (photoUrl != null && photoUrl!.startsWith('http')) 'profile_image_url': photoUrl,
+      if (password != null) 'password': password,
+    };
+  }
+
+  /// Returns true if the photoUrl points to a local file on the device.
+  bool get isLocalPhoto => photoUrl != null && !photoUrl!.startsWith('http');
 
   UserModel copyWith({
     String? id,
@@ -88,6 +114,7 @@ class UserModel extends User {
     String? departmentId,
     String? buildingId,
     String? levelId,
+    String? managerId,
     bool? isActive,
     List<String>? effectivePermissions,
   }) {
@@ -103,6 +130,7 @@ class UserModel extends User {
       departmentId: departmentId ?? this.departmentId,
       buildingId: buildingId ?? this.buildingId,
       levelId: levelId ?? this.levelId,
+      managerId: managerId ?? this.managerId,
       isActive: isActive ?? this.isActive,
       effectivePermissions: effectivePermissions ?? this.effectivePermissions,
     );
@@ -121,6 +149,7 @@ class UserModel extends User {
       departmentId: user.departmentId,
       buildingId: user.buildingId,
       levelId: user.levelId,
+      managerId: user.managerId,
       isActive: user.isActive,
       effectivePermissions: user.effectivePermissions,
     );
@@ -139,6 +168,7 @@ class UserModel extends User {
       departmentId: departmentId,
       buildingId: buildingId,
       levelId: levelId,
+      managerId: managerId,
       isActive: isActive,
       effectivePermissions: effectivePermissions,
     );

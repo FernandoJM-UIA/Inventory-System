@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Services\MediaService;
 
 class AssetResource extends JsonResource
 {
@@ -19,7 +20,7 @@ class AssetResource extends JsonResource
             'name' => $this->name,
             'serial_number' => $this->serial_number,
             'uia_number' => $this->uia_number,
-            'image_url' => $this->image_url,
+            'image_url' => MediaService::resolveUrl($this->image_url),
             'status' => $this->status,
             'notes' => $this->notes,
             'category' => $this->whenLoaded('category', function () {

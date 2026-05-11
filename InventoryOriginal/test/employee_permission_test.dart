@@ -90,6 +90,11 @@ class FakeAssetRepository implements AssetRepository {
     String? assignedTo,
     String? notes,
   }) async {}
+
+  @override
+  Future<Asset> uploadImage(String assetId, String filePath) async {
+    return await getAssetById(assetId);
+  }
 }
 
 class FakeUserRepository implements UserRepository {
@@ -101,6 +106,9 @@ class FakeUserRepository implements UserRepository {
     @override Future<void> deleteUsers(List<String> ids) async {}
     @override Future<User?> getUserById(String id) async => null;
     @override Future<void> updateUser(User user) async {}
+    @override Future<User> uploadImage(String userId, String filePath) async {
+      throw UnimplementedError();
+    }
 }
 
 // Mock Auth Controller to avoid super constructor issues

@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +13,7 @@ import 'asset_form_screen.dart';
 import 'package:inventory_ibero/features/assets/presentation/screens/asset_details_screen.dart';
 import '../widgets/asset_action_dialog.dart';
 import '../../../../core/presentation/widgets/processing_overlay.dart';
+import '../../../../core/presentation/widgets/app_image_widget.dart';
 
 import '../../../../core/services/export_service.dart';
 import '../../../../core/auth/authorization_service.dart';
@@ -990,27 +990,12 @@ class _AssetCard extends StatelessWidget {
                       activeColor: const Color(0xFFE53935),
                     ),
                   ),
-                // Thumbnail
-                ClipRRect(
+                AppImageWidget(
+                  imageUrl: asset.imageUrl,
+                  type: AppImageType.asset,
+                  size: 60,
                   borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    width: 60,
-                    height: 60,
-                    color: Colors.grey[100],
-                    child: asset.imageUrl.isNotEmpty
-                        ? (asset.imageUrl.startsWith('http')
-                            ? Image.network(
-                                asset.imageUrl,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported, color: Colors.grey),
-                              )
-                            : Image.file(
-                                File(asset.imageUrl),
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported, color: Colors.grey),
-                              ))
-                        : const Icon(Icons.image, color: Colors.grey),
-                  ),
+                  useIconOnly: false,
                 ),
                 const SizedBox(width: 16),
                 // Details

@@ -191,7 +191,11 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
 
   Future<void> _getImage(ImageSource source) async {
     try {
-      final XFile? image = await _picker.pickImage(source: source);
+      final XFile? image = await _picker.pickImage(
+        source: source,
+        imageQuality: 70,
+        maxWidth: 1920,
+      );
       if (image != null) {
         setState(() {
           _selectedImagePath = image.path;
@@ -242,9 +246,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
       createdAt: widget.existingAsset?.createdAt ?? DateTime.now(),
       assignedUserId: _assignedUserController.text.trim().isEmpty ? null : _assignedUserController.text.trim(),
       assignedDate: widget.existingAsset?.assignedDate ?? (_selectedStatus == AssetStatus.assigned ? DateTime.now() : null),
-      imageUrl: (_selectedImagePath != null && _selectedImagePath!.startsWith('http')) 
-          ? _selectedImagePath! 
-          : (widget.existingAsset?.imageUrl ?? ''),
+      imageUrl: _selectedImagePath ?? (widget.existingAsset?.imageUrl ?? ''),
     );
 
     try {
@@ -255,9 +257,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(isEditing ? "Asset updated successfully" : "Asset created successfully")),
-        );
+        _showToast(isEditing ? "Asset updated successfully" : "Asset created successfully");
         Navigator.pop(context);
       }
     } catch (e) {
@@ -265,21 +265,18 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
         // Map common technical errors to friendly messages
         String message = e.toString();
         if (message.contains('category_id') && message.contains('uuid')) {
-          message = "Invalid category selection. Please re-select a category.";
+          message = "Please select a valid category.";
         } else if (message.contains('location_id') && message.contains('uuid')) {
-          message = "Invalid location selection. Please re-select a location.";
+          message = "Please select a valid location.";
         } else if (message.contains('uia_number') && message.contains('taken')) {
-          message = "This UIA Number is already assigned to another asset.";
+          message = "This UIA Number is already in use.";
         } else if (message.contains('422')) {
           message = "Check the form for missing or invalid data.";
+        } else if (message.contains('image')) {
+          message = "Error uploading image. Please check the file format.";
         }
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(message),
-            backgroundColor: Colors.red,
-          ),
-        );
+        _showToast(message, isSuccess: false);
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);

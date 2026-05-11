@@ -24,6 +24,7 @@ class User extends Equatable {
   final String? departmentId;
   final String? buildingId;
   final String? levelId;
+  final String? managerId;
   final bool isActive;
   final List<String> effectivePermissions;
 
@@ -39,6 +40,7 @@ class User extends Equatable {
     this.departmentId,
     this.buildingId,
     this.levelId,
+    this.managerId,
     this.isActive = true,
     this.effectivePermissions = const [],
   });
@@ -71,6 +73,7 @@ class User extends Equatable {
         departmentId,
         buildingId,
         levelId,
+        managerId,
         isActive,
         effectivePermissions,
       ];

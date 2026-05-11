@@ -38,4 +38,9 @@ class UserRepositoryImpl implements UserRepository {
     final userModel = await dataSource.getUserById(id);
     return userModel?.toEntity();
   }
+
+  @override
+  Future<User> uploadImage(String userId, String filePath) async {
+    return await dataSource.uploadImage(userId, filePath);
+  }
 }

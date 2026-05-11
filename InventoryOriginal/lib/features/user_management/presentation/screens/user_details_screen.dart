@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -10,6 +9,7 @@ import '../../../assets/presentation/utils/history_visual_mapper.dart';
 import '../providers/user_providers.dart';
 import '../../../../core/auth/app_permissions.dart';
 import '../../../../core/presentation/widgets/permission_gate.dart';
+import '../../../../core/presentation/widgets/app_image_widget.dart';
 
 class UserDetailsScreen extends ConsumerStatefulWidget {
 
@@ -141,17 +141,11 @@ class _UserDetailsScreenState extends ConsumerState<UserDetailsScreen> {
       color: Colors.white,
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 32,
-            backgroundColor: Colors.grey[200],
-            backgroundImage: user.photoUrl != null
-                ? (user.photoUrl!.startsWith('http')
-                    ? NetworkImage(user.photoUrl!)
-                    : FileImage(File(user.photoUrl!)) as ImageProvider)
-                : null,
-            child: user.photoUrl == null
-                ? const Icon(Icons.person, size: 32, color: Colors.grey)
-                : null,
+          AppImageWidget(
+            imageUrl: user.photoUrl,
+            type: AppImageType.user,
+            size: 64,
+            isCircular: true,
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -243,21 +237,11 @@ class _UserAssetCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: Colors.grey[100],
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: asset.imageUrl.isNotEmpty
-                  ? (asset.imageUrl.startsWith('http')
-                      ? Image.network(asset.imageUrl, fit: BoxFit.cover)
-                      : Image.file(File(asset.imageUrl), fit: BoxFit.cover))
-                  : const Icon(Icons.inventory_2_outlined, color: Colors.grey),
-            ),
+          AppImageWidget(
+            imageUrl: asset.imageUrl,
+            type: AppImageType.asset,
+            size: 48,
+            borderRadius: BorderRadius.circular(8),
           ),
           const SizedBox(width: 16),
           Expanded(

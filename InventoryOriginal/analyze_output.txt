@@ -1,6 +1,5 @@
 Analyzing InventoryOriginal...                                  
 
-warning • The '!' will have no effect because the receiver can't be null • lib/core/auth/authorization_service.dart:17:28 • unnecessary_non_null_assertion
    info • Parameter 'message' could be a super parameter • lib/core/network/exceptions/api_exception.dart:14:3 • use_super_parameters
    info • Parameter 'message' could be a super parameter • lib/core/network/exceptions/api_exception.dart:19:3 • use_super_parameters
    info • Parameter 'message' could be a super parameter • lib/core/network/exceptions/api_exception.dart:24:3 • use_super_parameters
@@ -21,18 +20,14 @@ warning • The '!' will have no effect because the receiver can't be null • l
    info • Don't invoke 'print' in production code • lib/core/network/internal_test.dart:70:5 • avoid_print
    info • Don't invoke 'print' in production code • lib/core/network/internal_test.dart:76:5 • avoid_print
    info • Don't invoke 'print' in production code • lib/core/network/internal_test.dart:78:5 • avoid_print
+  error • 'AssetInMemoryDataSource.uploadImage' ('Future<void> Function(String, String)') isn't a valid override of 'AssetDataSource.uploadImage' ('Future<AssetModel> Function(String, String)') • lib/features/assets/data/datasources/asset_in_memory_datasource.dart:341:16 • invalid_override
+  error • 'AssetLocalDataSource.uploadImage' ('Future<void> Function(String, String)') isn't a valid override of 'AssetDataSource.uploadImage' ('Future<AssetModel> Function(String, String)') • lib/features/assets/data/datasources/asset_local_datasource.dart:329:16 • invalid_override
    info • Parameters ''total', 'processed', 'failed', and 'results'' could be super parameters • lib/features/assets/data/models/bulk_status_result_model.dart:4:9 • use_super_parameters
    info • Parameters ''assetId', 'status', and 'reason'' could be super parameters • lib/features/assets/data/models/bulk_status_result_model.dart:25:9 • use_super_parameters
-  error • Target of URI doesn't exist: '../../../core/network/exceptions/api_exception.dart' • lib/features/assets/presentation/controllers/asset_controller.dart:4:8 • uri_does_not_exist
-  error • The name 'ValidationException' isn't defined, so it can't be used in an 'is' expression • lib/features/assets/presentation/controllers/asset_controller.dart:180:14 • type_test_with_undefined_name
-  error • The name 'ForbiddenException' isn't defined, so it can't be used in an 'is' expression • lib/features/assets/presentation/controllers/asset_controller.dart:188:21 • type_test_with_undefined_name
-  error • The name 'NotFoundException' isn't defined, so it can't be used in an 'is' expression • lib/features/assets/presentation/controllers/asset_controller.dart:190:21 • type_test_with_undefined_name
-  error • Undefined name '_isLoading' • lib/features/assets/presentation/screens/asset_form_screen.dart:226:20 • undefined_identifier
-  error • Undefined name '_isLoading' • lib/features/assets/presentation/screens/asset_form_screen.dart:284:35 • undefined_identifier
-  error • Undefined name '_isLoading' • lib/features/assets/presentation/screens/asset_form_screen.dart:333:33 • undefined_identifier
-   info • 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre • lib/features/assets/presentation/screens/asset_form_screen.dart:439:25 • deprecated_member_use
-   info • 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre • lib/features/assets/presentation/screens/asset_form_screen.dart:466:25 • deprecated_member_use
-   info • 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre • lib/features/assets/presentation/screens/asset_form_screen.dart:493:25 • deprecated_member_use
+  error • 'AssetRepositoryMock.uploadImage' ('Future<void> Function(String, String)') isn't a valid override of 'AssetRepository.uploadImage' ('Future<Asset> Function(String, String)') • lib/features/assets/data/repositories/asset_repository_mock.dart:333:16 • invalid_override
+   info • 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre • lib/features/assets/presentation/screens/asset_form_screen.dart:435:25 • deprecated_member_use
+   info • 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre • lib/features/assets/presentation/screens/asset_form_screen.dart:462:25 • deprecated_member_use
+   info • 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre • lib/features/assets/presentation/screens/asset_form_screen.dart:489:25 • deprecated_member_use
    info • Parameters ''totalAssets', 'assignedAssets', 'availableAssets', 'maintenanceAssets', 'lostAssets', 'totalUsers', and 'operationsToday'' could be super parameters • lib/features/dashboard/data/models/dashboard_overview_model.dart:4:9 • use_super_parameters
 
-34 issues found. (ran in 2.5s)
+29 issues found. (ran in 2.6s)

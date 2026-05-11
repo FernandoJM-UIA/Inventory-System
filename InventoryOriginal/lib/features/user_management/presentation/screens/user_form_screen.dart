@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import 'package:inventory_ibero/features/auth/domain/entities/user.dart';
+import 'package:inventory_ibero/features/auth/data/models/user_model.dart';
 import 'package:inventory_ibero/features/settings/users/departments/presentation/providers/department_providers.dart';
 import 'package:inventory_ibero/features/settings/users/buildings/presentation/providers/building_providers.dart';
 import 'package:inventory_ibero/features/settings/users/levels/presentation/providers/level_providers.dart';
@@ -24,6 +25,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> with SingleTick
   late TextEditingController _lastNameController;
   late TextEditingController _emailController;
   late TextEditingController _employeeNumberController;
+  late TextEditingController _passwordController;
   
   UserRole _selectedRole = UserRole.employee;
   String? _selectedDepartment;
@@ -38,6 +40,8 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> with SingleTick
   late AnimationController _toastController;
   late Animation<double> _toastAnimation;
   OverlayEntry? _toastEntry;
+  
+  bool get isEditing => widget.user != null;
 
   @override
   void initState() {
@@ -47,6 +51,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> with SingleTick
     _lastNameController = TextEditingController(text: user?.lastName ?? '');
     _emailController = TextEditingController(text: user?.email ?? '');
     _employeeNumberController = TextEditingController(text: user?.employeeNumber ?? '');
+    _passwordController = TextEditingController();
     
     if (user != null) {
       _selectedRole = user.role;
@@ -72,6 +77,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> with SingleTick
     _lastNameController.dispose();
     _emailController.dispose();
     _employeeNumberController.dispose();
+    _passwordController.dispose();
     _toastController.dispose();
     _removeToast();
     super.dispose();
@@ -176,7 +182,11 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> with SingleTick
 
   Future<void> _getImage(ImageSource source) async {
     try {
-      final XFile? image = await _picker.pickImage(source: source);
+      final XFile? image = await _picker.pickImage(
+        source: source,
+        imageQuality: 70,
+        maxWidth: 1920,
+      );
       if (image != null) {
         setState(() {
           _selectedImagePath = image.path;
@@ -192,9 +202,10 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> with SingleTick
       _showToast("Please check the fields", isSuccess: false);
       return;
     }
-
+  
     final isEditing = widget.user != null;
-    final user = User(
+
+    final user = UserModel(
       id: isEditing ? widget.user!.id : const Uuid().v4(),
       email: _emailController.text.trim(),
       firstName: _firstNameController.text.trim(),
@@ -208,7 +219,14 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> with SingleTick
       levelId: _selectedLevel,
       isActive: widget.user?.isActive ?? true,
       photoUrl: _selectedImagePath ?? widget.user?.photoUrl,
+      password: isEditing ? null : _passwordController.text,
     );
+
+    // We pass the password for new users. 
+    // In a real app, we'd add it to the UserModel or a separate Request object.
+    // For now, since UserController.createUser expects User, we'll ensure the backend 
+    // gets it if we're using a custom toRequestJson or similar.
+    // Actually, I should probably update the model to include password if it's for creation.
 
     try {
       if (isEditing) {
@@ -399,7 +417,17 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> with SingleTick
               controller: _emailController,
               decoration: _buildInputDecoration('Email', Icons.email_outlined),
               validator: (v) => v?.isEmpty == true ? 'Required' : null,
+              keyboardType: TextInputType.emailAddress,
             ),
+            if (!isEditing) ...[
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _passwordController,
+                decoration: _buildInputDecoration('Password', Icons.lock_outline),
+                obscureText: true,
+                validator: (v) => (v == null || v.length < 8) ? 'Minimum 8 characters' : null,
+              ),
+            ],
             if (_selectedRole == UserRole.employee) ...[
               const SizedBox(height: 16),
               TextFormField(

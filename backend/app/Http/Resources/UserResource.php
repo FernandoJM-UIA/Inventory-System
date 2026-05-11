@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Services\MediaService;
 
 class UserResource extends JsonResource
 {
@@ -19,7 +20,7 @@ class UserResource extends JsonResource
             'is_active' => $this->is_active,
             'manager_id' => $this->manager_id,
             'department_id' => $this->department_id,
-            'profile_image_url' => $this->profile_image_url,
+            'profile_image_url' => MediaService::resolveUrl($this->profile_image_url),
             'building_id' => $this->building_id,
             'level_id' => $this->level_id,
             'created_at' => $this->created_at?->toIso8601String(),

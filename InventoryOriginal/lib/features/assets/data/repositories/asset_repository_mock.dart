@@ -328,4 +328,10 @@ class AssetRepositoryMock implements AssetRepository {
     }
     await updateAssetStatus(assetId, newStatus, notes ?? '');
   }
+
+  @override
+  Future<Asset> uploadImage(String assetId, String filePath) async {
+    // No-op for mock, return existing asset
+    return await getAssetById(assetId);
+  }
 }

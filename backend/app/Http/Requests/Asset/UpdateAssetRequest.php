@@ -36,7 +36,8 @@ class UpdateAssetRequest extends FormRequest
             'category_id' => 'sometimes|required|uuid|exists:categories,id',
             'unit_of_measure_id' => 'sometimes|required|uuid|exists:units_of_measure,id',
             'location_id' => 'sometimes|required|uuid|exists:locations,id',
-            'notes' => 'nullable|string'
+            'notes' => 'nullable|string',
+            'image' => 'nullable|file|mimes:jpg,jpeg,png,webp,gif|max:5120',
         ];
     }
 }

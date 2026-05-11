@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/services/export_service.dart';
@@ -12,6 +10,7 @@ import '../providers/user_providers.dart';
 import '../../../../core/auth/authorization_service.dart';
 import '../../../../core/auth/app_permissions.dart';
 import '../../../../core/presentation/widgets/permission_gate.dart';
+import '../../../../core/presentation/widgets/app_image_widget.dart';
 
 import 'user_form_screen.dart';
 
@@ -651,17 +650,12 @@ class _UserCard extends StatelessWidget {
                     ),
                   ),
                 // Avatar
-                CircleAvatar(
-                  radius: 24,
-                  backgroundColor: Colors.grey[200],
-                  backgroundImage: user.photoUrl != null
-                      ? (user.photoUrl!.startsWith('http')
-                          ? NetworkImage(user.photoUrl!)
-                          : FileImage(File(user.photoUrl!)) as ImageProvider)
-                      : null,
-                  child: user.photoUrl == null
-                      ? const Icon(Icons.person, color: Colors.grey)
-                      : null,
+                AppImageWidget(
+                  imageUrl: user.photoUrl,
+                  type: AppImageType.user,
+                  size: 48,
+                  isCircular: true,
+                  useIconOnly: false,
                 ),
                 const SizedBox(width: 16),
                 // Details

@@ -1,4 +1,5 @@
 import 'dart:developer' as dev;
+import 'package:dio/dio.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/api_response_handler.dart';
 import '../../domain/entities/asset.dart';
@@ -84,14 +85,22 @@ class AssetApiDataSource implements AssetDataSource {
 
   @override
   Future<void> addAsset(AssetModel asset) async {
-    // Note: StoreAssetRequest expects category_id, location_id, etc.
-    // For now we assume the model has valid IDs from somewhere or we skip for listing task.
-    // The task main focus is listing.
-    final response = await _apiClient.dio.post(
-      '/assets',
-      data: asset.toRequestJson(),
-    );
-    ApiResponseHandler.unwrap(response.data);
+    if (asset.isLocalImage) {
+      final data = asset.toRequestJson();
+      final filename = asset.imageUrl.split('/').last;
+
+      final formData = FormData.fromMap({
+        ...data,
+        'image': await MultipartFile.fromFile(
+          asset.imageUrl,
+          filename: filename.contains('.') ? filename : '$filename.jpg',
+        ),
+      });
+
+      await _apiClient.dio.post('/assets', data: formData);
+    } else {
+      await _apiClient.dio.post('/assets', data: asset.toRequestJson());
+    }
   }
 
   @override
@@ -103,11 +112,24 @@ class AssetApiDataSource implements AssetDataSource {
 
   @override
   Future<void> updateAsset(AssetModel asset) async {
-    final response = await _apiClient.dio.put(
-      '/assets/${asset.id}',
-      data: asset.toRequestJson(),
-    );
-    ApiResponseHandler.unwrap(response.data);
+    if (asset.isLocalImage) {
+      final data = asset.toRequestJson();
+      final filename = asset.imageUrl.split('/').last;
+
+      final formData = FormData.fromMap({
+        ...data,
+        '_method': 'PUT', // Spoofing for Laravel multipart PUT
+        'image': await MultipartFile.fromFile(
+          asset.imageUrl,
+          filename: filename.contains('.') ? filename : '$filename.jpg',
+        ),
+      });
+
+      // NOTE: We MUST use POST when sending FormData with _method=PUT
+      await _apiClient.dio.post('/assets/${asset.id}', data: formData);
+    } else {
+      await _apiClient.dio.put('/assets/${asset.id}', data: asset.toRequestJson());
+    }
   }
 
   @override
@@ -196,5 +218,24 @@ class AssetApiDataSource implements AssetDataSource {
     );
     final data = ApiResponseHandler.unwrap(response.data);
     return BulkStatusResultModel.fromJson(data);
+  }
+
+  @override
+  Future<AssetModel> uploadImage(String assetId, String filePath) async {
+    String filename = filePath.split('/').last;
+    if (!filename.contains('.')) {
+      filename += '.jpg';
+    }
+
+    final formData = FormData.fromMap({
+      'image': await MultipartFile.fromFile(filePath, filename: filename),
+    });
+
+    final response = await _apiClient.dio.post(
+      '/assets/$assetId/image',
+      data: formData,
+    );
+    final data = ApiResponseHandler.unwrap(response.data);
+    return AssetModel.fromJson(data);
   }
 }

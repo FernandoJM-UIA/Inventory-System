@@ -10,13 +10,13 @@ class ApiClient {
 
   ApiClient(TokenStorage tokenStorage)
       : dio = Dio(BaseOptions(
-          baseUrl: 'http://192.168.1.71:8000/api',
+          baseUrl: 'http://192.168.1.110:8000/api',
           headers: {
             'Accept': 'application/json',
-            'Content-Type': 'application/json',
           },
-          connectTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 10),
+          connectTimeout: const Duration(seconds: 30),
+          receiveTimeout: const Duration(seconds: 30),
+          sendTimeout: const Duration(seconds: 30),
         )) {
     dio.interceptors.addAll([
       AuthInterceptor(tokenStorage),

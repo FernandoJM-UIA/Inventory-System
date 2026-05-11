@@ -28,7 +28,8 @@ class UpdateUserRequest extends FormRequest
             'building_id' => 'nullable|uuid|exists:buildings,id',
             'level_id' => 'nullable|uuid|exists:levels,id',
             'manager_id' => 'nullable|uuid|exists:users,id',
-            'is_active' => 'boolean'
+            'is_active' => 'boolean',
+            'image' => 'nullable|file|mimes:jpg,jpeg,png,webp,gif|max:5120',
         ];
     }
 }

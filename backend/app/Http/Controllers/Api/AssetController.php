@@ -9,9 +9,11 @@ use App\Models\User;
 use App\Http\Requests\Asset\StoreAssetRequest;
 use App\Http\Requests\Asset\UpdateAssetRequest;
 use App\Http\Requests\Asset\ChangeAssetStatusRequest;
+use App\Http\Requests\Media\UploadImageRequest;
 use App\Http\Resources\AssetHistoryResource;
 use App\Http\Resources\AssetResource;
 use App\Services\AssetService;
+use App\Services\MediaService;
 use App\Services\UserPermissionService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
@@ -137,6 +139,12 @@ class AssetController extends Controller
     public function store(StoreAssetRequest $request): JsonResponse
     {
         $asset = $this->assetService->createAsset($request->validated(), $request->user());
+        
+        if ($request->hasFile('image')) {
+            $storedPath = app(\App\Services\MediaService::class)->store($request->file('image'), 'assets');
+            $asset->update(['image_url' => $storedPath]);
+        }
+
         $asset->refresh()->load(['category', 'location', 'unitOfMeasure']);
         return $this->success(new AssetResource($asset), 'Asset registered successfully', 201);
     }
@@ -174,6 +182,12 @@ class AssetController extends Controller
         }
 
         $asset = $this->assetService->updateAsset($asset, $request->validated(), $actor);
+
+        if ($request->hasFile('image')) {
+            $storedPath = app(\App\Services\MediaService::class)->store($request->file('image'), 'assets', $asset->image_url);
+            $asset->update(['image_url' => $storedPath]);
+        }
+
         $asset->load(['category', 'location', 'unitOfMeasure']);
         return $this->success(new AssetResource($asset), 'Asset updated successfully');
     }
@@ -394,5 +408,35 @@ class AssetController extends Controller
         ]);
 
         return $this->success($data->response()->getData(true));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // Phase 4.5C-A — Media Upload
+    // POST /assets/{asset}/image
+    // Middleware: permission:asset.update
+    // ─────────────────────────────────────────────────────────────────────
+
+    public function uploadImage(
+        UploadImageRequest $request,
+        Asset              $asset,
+        MediaService       $media
+    ): JsonResponse {
+        // Resolve the existing stored path (only meaningful if it was stored by MediaService)
+        $oldPath = $asset->image_url;
+        if (!empty($oldPath) && (
+            str_starts_with($oldPath, 'http://') || str_starts_with($oldPath, 'https://')
+        )) {
+            $oldPath = null; // Legacy / external URL — do not attempt to delete from storage
+        }
+
+        $storedPath = $media->store($request->file('image'), 'assets', $oldPath);
+
+        $asset->update(['image_url' => $storedPath]);
+        $asset->load(['category', 'location', 'unitOfMeasure', 'assignments.user']);
+
+        return $this->success(
+            new AssetResource($asset),
+            'Asset image uploaded successfully.'
+        );
     }
 }

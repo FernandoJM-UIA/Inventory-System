@@ -8,6 +8,7 @@ abstract class UserDataSource {
   Future<void> deleteUser(String id);
   Future<void> deleteUsers(List<String> ids);
   Future<UserModel?> getUserById(String id);
+  Future<UserModel> uploadImage(String userId, String filePath);
 }
 
 class UserMockDataSource implements UserDataSource {
@@ -96,5 +97,11 @@ class UserMockDataSource implements UserDataSource {
     } catch (_) {
       return null;
     }
+  }
+
+  @override
+  Future<UserModel> uploadImage(String userId, String filePath) async {
+    // No-op for mock, return existing user
+    return _users.firstWhere((u) => u.id == userId);
   }
 }

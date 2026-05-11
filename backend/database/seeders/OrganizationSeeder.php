@@ -17,11 +17,13 @@ class OrganizationSeeder extends Seeder
             $dept = Department::firstOrCreate(['name' => 'Central Information Technology']);
             
             $bldg = Building::firstOrCreate(
-                ['name' => 'Main Tech Hub', 'department_id' => $dept->id]
+                ['name' => 'Main Tech Hub'],
+                ['department_id' => $dept->id]
             );
             
             $level = Level::firstOrCreate(
-                ['name' => 'Floor 1', 'building_id' => $bldg->id]
+                ['name' => 'Floor 1'],
+                ['building_id' => $bldg->id]
             );
             
             Location::firstOrCreate(

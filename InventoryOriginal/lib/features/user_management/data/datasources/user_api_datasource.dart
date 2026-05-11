@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:inventory_ibero/core/network/api_client.dart';
 import 'package:inventory_ibero/core/network/api_response_handler.dart';
 import 'package:inventory_ibero/features/auth/data/models/user_model.dart';
@@ -23,34 +24,49 @@ class UserApiDataSource implements UserDataSource {
       items = unwrapped;
     }
 
-    return items.map((json) {
-      final fullName = json['full_name'] as String? ?? '';
-      final parts = fullName.split(' ');
-      final firstName = json['first_name'] ?? (parts.isNotEmpty ? parts.first : 'Unknown');
-      final lastName = json['last_name'] ?? (parts.length > 1 ? parts.skip(1).join(' ') : '');
-
-      final mappedJson = Map<String, dynamic>.from(json);
-      mappedJson['firstName'] = firstName;
-      mappedJson['lastName'] = lastName;
-      mappedJson['photoUrl'] = json['profile_image_url'];
-      mappedJson['employeeNumber'] = json['employee_number'];
-      mappedJson['departmentId'] = json['department_id'];
-      mappedJson['buildingId'] = json['building_id'];
-      mappedJson['levelId'] = json['level_id'];
-      mappedJson['isActive'] = json['is_active'];
-      
-      return UserModel.fromJson(mappedJson);
-    }).toList();
+    return items.map((json) => UserModel.fromJson(json as Map<String, dynamic>)).toList();
   }
 
   @override
   Future<void> createUser(UserModel user) async {
-    await _apiClient.dio.post('/users', data: user.toJson());
+    if (user.isLocalPhoto) {
+      final data = user.toRequestJson();
+      final filename = user.photoUrl!.split('/').last;
+      
+      final formData = FormData.fromMap({
+        ...data,
+        'image': await MultipartFile.fromFile(
+          user.photoUrl!,
+          filename: filename.contains('.') ? filename : '$filename.jpg',
+        ),
+      });
+
+      await _apiClient.dio.post('/users', data: formData);
+    } else {
+      await _apiClient.dio.post('/users', data: user.toRequestJson());
+    }
   }
 
   @override
   Future<void> updateUser(UserModel user) async {
-    await _apiClient.dio.put('/users/${user.id}', data: user.toJson());
+    if (user.isLocalPhoto) {
+      final data = user.toRequestJson();
+      final filename = user.photoUrl!.split('/').last;
+
+      final formData = FormData.fromMap({
+        ...data,
+        '_method': 'PUT', // Spoofing for Laravel multipart PUT
+        'image': await MultipartFile.fromFile(
+          user.photoUrl!,
+          filename: filename.contains('.') ? filename : '$filename.jpg',
+        ),
+      });
+
+      // NOTE: We MUST use POST when sending FormData with _method=PUT
+      await _apiClient.dio.post('/users/${user.id}', data: formData);
+    } else {
+      await _apiClient.dio.put('/users/${user.id}', data: user.toRequestJson());
+    }
   }
 
   @override
@@ -68,25 +84,28 @@ class UserApiDataSource implements UserDataSource {
     try {
       final response = await _apiClient.dio.get('/users/$id');
       final unwrapped = ApiResponseHandler.unwrap(response.data);
-      
-      final fullName = unwrapped['full_name'] as String? ?? '';
-      final parts = fullName.split(' ');
-      final firstName = unwrapped['first_name'] ?? (parts.isNotEmpty ? parts.first : 'Unknown');
-      final lastName = unwrapped['last_name'] ?? (parts.length > 1 ? parts.skip(1).join(' ') : '');
-
-      final mappedJson = Map<String, dynamic>.from(unwrapped);
-      mappedJson['firstName'] = firstName;
-      mappedJson['lastName'] = lastName;
-      mappedJson['photoUrl'] = unwrapped['profile_image_url'];
-      mappedJson['employeeNumber'] = unwrapped['employee_number'];
-      mappedJson['departmentId'] = unwrapped['department_id'];
-      mappedJson['buildingId'] = unwrapped['building_id'];
-      mappedJson['levelId'] = unwrapped['level_id'];
-      mappedJson['isActive'] = unwrapped['is_active'];
-      
-      return UserModel.fromJson(mappedJson);
+      return UserModel.fromJson(unwrapped as Map<String, dynamic>);
     } catch (e) {
       return null;
     }
+  }
+
+  @override
+  Future<UserModel> uploadImage(String userId, String filePath) async {
+    String filename = filePath.split('/').last;
+    if (!filename.contains('.')) {
+      filename += '.jpg';
+    }
+
+    final formData = FormData.fromMap({
+      'image': await MultipartFile.fromFile(filePath, filename: filename),
+    });
+
+    final response = await _apiClient.dio.post(
+      '/users/$userId/image',
+      data: formData,
+    );
+    final unwrapped = ApiResponseHandler.unwrap(response.data);
+    return UserModel.fromJson(unwrapped as Map<String, dynamic>);
   }
 }

@@ -275,4 +275,14 @@ class AssetRepositoryImpl implements AssetRepository {
       throw const ServerFailure('Failed to change asset status');
     }
   }
+
+  @override
+  Future<Asset> uploadImage(String assetId, String filePath) async {
+    try {
+      final model = await dataSource.uploadImage(assetId, filePath);
+      return model;
+    } catch (e) {
+      throw ServerFailure(e.toString());
+    }
+  }
 }
