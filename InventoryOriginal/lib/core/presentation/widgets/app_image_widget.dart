@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import '../../utils/media_url_resolver.dart';
 
 enum AppImageType {
   asset,
@@ -36,7 +37,13 @@ class AppImageWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final effectiveWidth = width ?? size;
     final effectiveHeight = height ?? size;
-    final hasImage = imageUrl != null && imageUrl!.isNotEmpty;
+    
+    // Normalize URL
+    final normalizedUrl = imageUrl != null && imageUrl!.startsWith('http') 
+        ? MediaUrlResolver.normalize(imageUrl) 
+        : imageUrl;
+        
+    final hasImage = normalizedUrl != null && normalizedUrl.isNotEmpty;
 
     if (useIconOnly) {
       return _wrapWithShape(_buildIconIndicator(hasImage));
@@ -48,9 +55,9 @@ class AppImageWidget extends StatelessWidget {
     }
 
     Widget imageWidget;
-    if (imageUrl!.startsWith('http')) {
+    if (normalizedUrl.startsWith('http')) {
       imageWidget = CachedNetworkImage(
-        imageUrl: imageUrl!,
+        imageUrl: normalizedUrl,
         width: effectiveWidth,
         height: effectiveHeight,
         fit: fit,
@@ -62,7 +69,7 @@ class AppImageWidget extends StatelessWidget {
             child: SizedBox(
               width: 20,
               height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFE53935)),
             ),
           ),
         ),
@@ -70,7 +77,7 @@ class AppImageWidget extends StatelessWidget {
       );
     } else {
       // Local file
-      final file = File(imageUrl!);
+      final file = File(normalizedUrl);
       if (file.existsSync()) {
         imageWidget = Image.file(
           file,

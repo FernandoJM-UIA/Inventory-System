@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -14,6 +13,7 @@ import '../../../../core/services/scanner_service.dart';
 
 import '../../../../core/auth/app_permissions.dart';
 import '../../../../core/presentation/widgets/permission_gate.dart';
+import '../../../../core/presentation/widgets/app_image_widget.dart';
 
 // Action type enum
 enum AssetBulkAction { assign, available, maintenance, lost }
@@ -550,17 +550,11 @@ class _AssetActionScreenState extends ConsumerState<AssetActionScreen> {
                                             ),
                                           ]),
                                         ),
-                                        secondary: Container(
-                                          width: 48, height: 48,
-                                          decoration: BoxDecoration(color: Colors.grey[100], borderRadius: BorderRadius.circular(8)),
-                                          child: ClipRRect(
-                                            borderRadius: BorderRadius.circular(8),
-                                            child: asset.imageUrl.isNotEmpty
-                                                ? (asset.imageUrl.startsWith('http')
-                                                    ? Image.network(asset.imageUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported, color: Colors.grey))
-                                                    : Image.file(File(asset.imageUrl), fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported, color: Colors.grey)))
-                                                : const Icon(Icons.inventory_2, color: Colors.grey),
-                                          ),
+                                        secondary: AppImageWidget(
+                                          imageUrl: asset.imageUrl,
+                                          type: AppImageType.asset,
+                                          size: 48,
+                                          borderRadius: BorderRadius.circular(8),
                                         ),
                                       );
                                     },
@@ -746,12 +740,11 @@ class _UserSelectionModalState extends State<_UserSelectionModal> {
                   selected: isSelected,
                   selectedTileColor: Colors.blue.withValues(alpha: 0.05),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  leading: CircleAvatar(
-                    backgroundColor: Colors.grey[200],
-                    backgroundImage: user.photoUrl != null
-                        ? (user.photoUrl!.startsWith('http') ? NetworkImage(user.photoUrl!) : FileImage(File(user.photoUrl!)) as ImageProvider)
-                        : null,
-                    child: user.photoUrl == null ? Text(user.fullName.isNotEmpty ? user.fullName[0].toUpperCase() : '?', style: const TextStyle(color: Colors.grey)) : null,
+                  leading: AppImageWidget(
+                    imageUrl: user.photoUrl,
+                    type: AppImageType.user,
+                    size: 40,
+                    isCircular: true,
                   ),
                   title: Text(user.fullName, style: const TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: Text(user.email, style: TextStyle(color: Colors.grey[600], fontSize: 13)),

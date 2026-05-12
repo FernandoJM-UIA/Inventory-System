@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import 'package:inventory_ibero/features/settings/assets/units/presentation/providers/unit_providers.dart';
 import 'package:inventory_ibero/features/settings/assets/locations/presentation/providers/location_providers.dart';
 import 'package:inventory_ibero/features/settings/assets/categories/presentation/providers/asset_category_providers.dart';
+import '../../../../core/presentation/widgets/app_image_widget.dart';
 import '../../domain/entities/asset.dart';
 import '../providers/asset_providers.dart';
 import '../../../../core/services/scanner_service.dart';
@@ -341,58 +341,89 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
                     onTap: _pickImage,
                     child: Container(
                       height: 180,
+                      width: double.infinity,
                       decoration: BoxDecoration(
-                        color: Colors.grey[100],
+                        color: Colors.white,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: Colors.grey[300]!,
-                          style: BorderStyle.solid,
+                          color: Colors.grey[200]!,
                           width: 1,
                         ),
-                        image: _selectedImagePath != null
-                            ? DecorationImage(
-                                image: FileImage(File(_selectedImagePath!)),
-                                fit: BoxFit.cover,
-                              )
-                            : (widget.existingAsset?.imageUrl.isNotEmpty == true)
-                                ? DecorationImage(
-                                    image: NetworkImage(widget.existingAsset!.imageUrl),
-                                    fit: BoxFit.cover,
-                                  )
-                                : null,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.05),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                       ),
-                      child: (_selectedImagePath == null && (widget.existingAsset?.imageUrl.isEmpty ?? true))
-                          ? Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(16),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      shape: BoxShape.circle,
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.05),
-                                          blurRadius: 10,
-                                          offset: const Offset(0, 4),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Stack(
+                          children: [
+                            // Main Preview
+                            Positioned.fill(
+                              child: AppImageWidget(
+                                imageUrl: _selectedImagePath ?? widget.existingAsset?.imageUrl,
+                                type: AppImageType.asset,
+                                fit: BoxFit.cover,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            // Overlay Gradient (only if no image or to make the icon pop)
+                            if (_selectedImagePath == null && (widget.existingAsset?.imageUrl.isEmpty ?? true))
+                              Positioned.fill(
+                                child: Container(
+                                  color: Colors.black.withValues(alpha: 0.02),
+                                  child: Center(
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.all(16),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white,
+                                            shape: BoxShape.circle,
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.black.withValues(alpha: 0.1),
+                                                blurRadius: 10,
+                                                offset: const Offset(0, 4),
+                                              ),
+                                            ],
+                                          ),
+                                          child: const Icon(Icons.camera_alt, size: 32, color: Color(0xFFE53935)),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        const Text(
+                                          "Tap to upload image",
+                                          style: TextStyle(
+                                            color: Colors.black54,
+                                            fontWeight: FontWeight.bold,
+                                          ),
                                         ),
                                       ],
                                     ),
-                                    child: const Icon(Icons.camera_alt, size: 32, color: Color(0xFFE53935)),
                                   ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    "Tap to upload image",
-                                    style: TextStyle(
-                                      color: Colors.grey[600],
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
+                                ),
                               ),
-                            )
-                          : null,
+                             // Small Edit Indicator if image exists
+                             if (_selectedImagePath != null || (widget.existingAsset?.imageUrl.isNotEmpty ?? false))
+                               Positioned(
+                                 bottom: 12,
+                                 right: 12,
+                                 child: Container(
+                                   padding: const EdgeInsets.all(8),
+                                   decoration: BoxDecoration(
+                                     color: Colors.black.withValues(alpha: 0.5),
+                                     shape: BoxShape.circle,
+                                   ),
+                                   child: const Icon(Icons.edit, size: 16, color: Colors.white),
+                                 ),
+                               ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 24),

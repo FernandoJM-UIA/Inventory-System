@@ -442,7 +442,9 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
               },
               cells: [
                 DataCell(Text('${user.firstName} ${user.lastName}')),
-                DataCell(Text(user.role.toString().split('.').last.toUpperCase())),
+                DataCell(Text(user.allRoles.isNotEmpty 
+                    ? user.allRoles.first.name.toUpperCase() 
+                    : user.role.toString().split('.').last.toUpperCase())),
                 DataCell(Text(user.email)),
                 DataCell(_StatusBadge(isActive: user.isActive, isSmall: true)),
                 DataCell(
@@ -672,7 +674,9 @@ class _UserCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        user.role.toString().split('.').last.toUpperCase(),
+                        user.allRoles.isNotEmpty 
+                            ? user.allRoles.first.name.toUpperCase() 
+                            : user.role.toString().split('.').last.toUpperCase(),
                         style: TextStyle(
                           color: Colors.grey[600],
                           fontSize: 13,

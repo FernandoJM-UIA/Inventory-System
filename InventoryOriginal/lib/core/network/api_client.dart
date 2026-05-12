@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import '../config/app_config.dart';
 import 'interceptors/auth_interceptor.dart';
 import 'interceptors/error_interceptor.dart';
 import 'interceptors/log_interceptor.dart';
@@ -10,7 +11,7 @@ class ApiClient {
 
   ApiClient(TokenStorage tokenStorage)
       : dio = Dio(BaseOptions(
-          baseUrl: 'http://192.168.1.110:8000/api',
+          baseUrl: AppConfig.baseUrl,
           headers: {
             'Accept': 'application/json',
           },

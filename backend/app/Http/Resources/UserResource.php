@@ -30,6 +30,7 @@ class UserResource extends JsonResource
                 'full_name' => "{$this->manager->first_name} {$this->manager->last_name}",
                 'email' => $this->manager->email,
             ]),
+            'role' => $this->roles->first()?->name ?? 'employee',
             'roles' => $this->whenLoaded('roles', fn() => $this->roles->map(fn($r) => [
                 'id' => $r->id,
                 'name' => $r->name,

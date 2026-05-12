@@ -138,7 +138,11 @@ class AssetController extends Controller
 
     public function store(StoreAssetRequest $request): JsonResponse
     {
-        $asset = $this->assetService->createAsset($request->validated(), $request->user());
+        $data = $request->validated();
+        if ($request->hasFile('image') || (isset($data['image_url']) && empty($data['image_url']))) {
+            unset($data['image_url']);
+        }
+        $asset = $this->assetService->createAsset($data, $request->user());
         
         if ($request->hasFile('image')) {
             $storedPath = app(\App\Services\MediaService::class)->store($request->file('image'), 'assets');
@@ -181,7 +185,12 @@ class AssetController extends Controller
             }
         }
 
-        $asset = $this->assetService->updateAsset($asset, $request->validated(), $actor);
+        $data = $request->validated();
+        if ($request->hasFile('image') || (isset($data['image_url']) && empty($data['image_url']))) {
+            unset($data['image_url']);
+        }
+
+        $asset = $this->assetService->updateAsset($asset, $data, $actor);
 
         if ($request->hasFile('image')) {
             $storedPath = app(\App\Services\MediaService::class)->store($request->file('image'), 'assets', $asset->image_url);

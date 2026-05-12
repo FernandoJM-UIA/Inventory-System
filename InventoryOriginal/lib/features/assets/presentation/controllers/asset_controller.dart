@@ -2,7 +2,6 @@ import 'dart:developer' as dev;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
 import '../../domain/entities/asset.dart';
-import '../../data/models/asset_model.dart';
 import '../../../../core/network/exceptions/api_exception.dart';
 
 import '../../domain/entities/bulk_status_result.dart';

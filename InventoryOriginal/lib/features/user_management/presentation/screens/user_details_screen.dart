@@ -170,7 +170,9 @@ class _UserDetailsScreenState extends ConsumerState<UserDetailsScreen> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               _Badge(
-                text: user.role.toString().split('.').last.toUpperCase(),
+                text: user.allRoles.isNotEmpty 
+                    ? user.allRoles.first.name.toUpperCase() 
+                    : user.role.toString().split('.').last.toUpperCase(),
                 color: Colors.blue,
               ),
               const SizedBox(height: 4),

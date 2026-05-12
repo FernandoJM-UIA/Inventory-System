@@ -40,18 +40,36 @@ class UserModel extends User {
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
+    final rolesJson = (json['allRoles'] is List ? json['allRoles'] as List : (json['roles'] is List ? json['roles'] as List : []));
+    final rolesList = rolesJson.map((e) => RoleModel.fromJson(e as Map<String, dynamic>)).toList();
+    
+    // Extract primary role: check 'role' field first, then roles list
+    String roleStr = json['role']?.toString() ?? '';
+    if (roleStr.isEmpty && rolesList.isNotEmpty) {
+      final roleNames = rolesList.map((r) => r.name.toLowerCase()).toList();
+      if (roleNames.contains('admin')) {
+        roleStr = 'admin';
+      } else if (roleNames.contains('supervisor')) {
+        roleStr = 'supervisor';
+      } else if (roleNames.contains('auditor')) {
+        roleStr = 'auditor';
+      } else if (roleNames.contains('employee')) {
+        roleStr = 'employee';
+      } else if (roleNames.contains('guest')) {
+        roleStr = 'guest';
+      }
+    }
+
     return UserModel(
       id: json['id']?.toString() ?? '',
       email: json['email']?.toString() ?? '',
       firstName: json['firstName'] ?? json['first_name'] ?? '',
       lastName: json['lastName'] ?? json['last_name'] ?? '',
       role: UserRole.values.firstWhere(
-        (e) => e.toString().split('.').last == json['role'],
+        (e) => e.toString().split('.').last == roleStr,
         orElse: () => UserRole.employee,
       ),
-      allRoles: (json['allRoles'] is List ? json['allRoles'] as List : (json['roles'] is List ? json['roles'] as List : []))
-          .map((e) => RoleModel.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      allRoles: rolesList,
       employeeNumber: json['employeeNumber']?.toString() ?? json['employee_number']?.toString(),
       photoUrl: json['photoUrl'] ?? json['profile_image_url'] ?? json['photo_url'],
       departmentId: json['departmentId']?.toString() ?? json['department_id']?.toString(),
@@ -94,6 +112,7 @@ class UserModel extends User {
       'level_id': levelId,
       'manager_id': managerId,
       'is_active': isActive,
+      'role': role.toString().split('.').last,
       if (photoUrl != null && photoUrl!.startsWith('http')) 'profile_image_url': photoUrl,
       if (password != null) 'password': password,
     };
@@ -117,6 +136,7 @@ class UserModel extends User {
     String? managerId,
     bool? isActive,
     List<String>? effectivePermissions,
+    String? password,
   }) {
     return UserModel(
       id: id ?? this.id,
@@ -133,10 +153,11 @@ class UserModel extends User {
       managerId: managerId ?? this.managerId,
       isActive: isActive ?? this.isActive,
       effectivePermissions: effectivePermissions ?? this.effectivePermissions,
+      password: password ?? this.password,
     );
   }
 
-  factory UserModel.fromEntity(User user) {
+  factory UserModel.fromEntity(User user, {String? password}) {
     return UserModel(
       id: user.id,
       email: user.email,
@@ -152,6 +173,7 @@ class UserModel extends User {
       managerId: user.managerId,
       isActive: user.isActive,
       effectivePermissions: user.effectivePermissions,
+      password: password,
     );
   }
 

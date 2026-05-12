@@ -7,6 +7,7 @@ import '../../../../core/presentation/widgets/searchable_selection_sheet.dart';
 import '../../../../features/auth/domain/entities/user.dart';
 import '../../../../features/user_management/presentation/providers/user_providers.dart';
 import '../../../../features/user_management/presentation/controllers/user_controller.dart';
+import '../../../../core/presentation/widgets/app_image_widget.dart';
 
 class AssetActionDialog extends ConsumerStatefulWidget {
   final Asset asset;
@@ -207,9 +208,11 @@ class _AssetActionDialogState extends ConsumerState<AssetActionDialog> {
                               });
                             },
                             itemBuilder: (user) => ListTile(
-                                leading: CircleAvatar(
-                                  backgroundImage: user.photoUrl != null ? NetworkImage(user.photoUrl!) : null,
-                                  child: user.photoUrl == null ? Text(user.firstName[0]) : null,
+                                leading: AppImageWidget(
+                                  imageUrl: user.photoUrl,
+                                  type: AppImageType.user,
+                                  size: 40,
+                                  isCircular: true,
                                 ),
                                 title: Text('${user.firstName} ${user.lastName}'),
                                 subtitle: Text(user.email),

@@ -13,6 +13,18 @@ class StoreUserRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation()
+    {
+        if ($this->has('is_active')) {
+            $val = $this->is_active;
+            if ($val === 'true') {
+                $this->merge(['is_active' => true]);
+            } elseif ($val === 'false') {
+                $this->merge(['is_active' => false]);
+            }
+        }
+    }
+
     public function rules(): array
     {
         return [

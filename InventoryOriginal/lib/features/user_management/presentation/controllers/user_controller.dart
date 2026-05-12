@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
 import 'package:inventory_ibero/features/auth/domain/entities/user.dart';
-import 'package:inventory_ibero/features/auth/data/models/user_model.dart';
 import 'package:inventory_ibero/features/user_management/domain/repositories/user_repository.dart';
 import 'package:inventory_ibero/core/network/exceptions/api_exception.dart';
 

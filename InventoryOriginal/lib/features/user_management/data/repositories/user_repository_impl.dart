@@ -15,12 +15,20 @@ class UserRepositoryImpl implements UserRepository {
 
   @override
   Future<void> createUser(User user) async {
-    await dataSource.createUser(UserModel.fromEntity(user));
+    String? password;
+    if (user is UserModel) {
+      password = user.password;
+    }
+    await dataSource.createUser(UserModel.fromEntity(user, password: password));
   }
 
   @override
   Future<void> updateUser(User user) async {
-    await dataSource.updateUser(UserModel.fromEntity(user));
+    String? password;
+    if (user is UserModel) {
+      password = user.password;
+    }
+    await dataSource.updateUser(UserModel.fromEntity(user, password: password));
   }
 
   @override

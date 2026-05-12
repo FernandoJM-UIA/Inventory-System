@@ -13,6 +13,18 @@ class UpdateUserRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation()
+    {
+        if ($this->has('is_active')) {
+            $val = $this->is_active;
+            if ($val === 'true') {
+                $this->merge(['is_active' => true]);
+            } elseif ($val === 'false') {
+                $this->merge(['is_active' => false]);
+            }
+        }
+    }
+
     public function rules(): array
     {
         $userId = $this->route('user')->id;
@@ -29,6 +41,7 @@ class UpdateUserRequest extends FormRequest
             'level_id' => 'nullable|uuid|exists:levels,id',
             'manager_id' => 'nullable|uuid|exists:users,id',
             'is_active' => 'boolean',
+            'role' => 'nullable|string',
             'image' => 'nullable|file|mimes:jpg,jpeg,png,webp,gif|max:5120',
         ];
     }

@@ -92,8 +92,12 @@ class UserController extends Controller
             $data['manager_id'] = $actor->id;
         }
 
-        return DB::transaction(function () use ($data) {
+        return DB::transaction(function () use ($data, $request) {
             $data['password'] = Hash::make($data['password']);
+
+            if ($request->hasFile('image') || (isset($data['profile_image_url']) && empty($data['profile_image_url']))) {
+                unset($data['profile_image_url']);
+            }
 
             $user = User::create($data);
 
@@ -141,6 +145,11 @@ class UserController extends Controller
         return DB::transaction(function () use ($request, $user) {
             $data = $request->validated();
 
+            // Prevent clearing profile_image_url if not explicitly intended
+            if ($request->hasFile('image') || (isset($data['profile_image_url']) && empty($data['profile_image_url']))) {
+                unset($data['profile_image_url']);
+            }
+
             if (!empty($data['password'])) {
                 $data['password'] = Hash::make($data['password']);
             } else {
@@ -148,6 +157,14 @@ class UserController extends Controller
             }
 
             $user->update($data);
+
+            if (!empty($data['role'])) {
+                $roleName = strtolower($data['role']);
+                $role = \App\Models\Role::where('name', $roleName)->first();
+                if ($role) {
+                    $user->roles()->sync([$role->id]);
+                }
+            }
 
             if ($request->hasFile('image')) {
                 $storedPath = app(\App\Services\MediaService::class)->store($request->file('image'), 'users', $user->profile_image_url);

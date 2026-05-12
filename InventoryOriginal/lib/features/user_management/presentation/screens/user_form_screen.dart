@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +7,7 @@ import 'package:inventory_ibero/features/auth/data/models/user_model.dart';
 import 'package:inventory_ibero/features/settings/users/departments/presentation/providers/department_providers.dart';
 import 'package:inventory_ibero/features/settings/users/buildings/presentation/providers/building_providers.dart';
 import 'package:inventory_ibero/features/settings/users/levels/presentation/providers/level_providers.dart';
+import '../../../../core/presentation/widgets/app_image_widget.dart';
 import '../providers/user_providers.dart';
 
 class UserFormScreen extends ConsumerStatefulWidget {
@@ -334,7 +334,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> with SingleTick
                       width: 120,
                       height: 120,
                       decoration: BoxDecoration(
-                        color: Colors.grey[200],
+                        color: Colors.white,
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white, width: 4),
                         boxShadow: [
@@ -344,21 +344,14 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> with SingleTick
                             offset: const Offset(0, 4),
                           ),
                         ],
-                        image: _selectedImagePath != null
-                            ? DecorationImage(
-                                image: FileImage(File(_selectedImagePath!)),
-                                fit: BoxFit.cover,
-                              )
-                            : (widget.user?.photoUrl != null
-                                ? DecorationImage(
-                                    image: NetworkImage(widget.user!.photoUrl!),
-                                    fit: BoxFit.cover,
-                                  )
-                                : null),
                       ),
-                      child: (_selectedImagePath == null && widget.user?.photoUrl == null)
-                          ? const Icon(Icons.person, size: 60, color: Colors.grey)
-                          : null,
+                      child: AppImageWidget(
+                        imageUrl: _selectedImagePath ?? widget.user?.photoUrl,
+                        type: AppImageType.user,
+                        size: 120,
+                        isCircular: true,
+                        fit: BoxFit.cover,
+                      ),
                     ),
                     Positioned(
                       bottom: 0,

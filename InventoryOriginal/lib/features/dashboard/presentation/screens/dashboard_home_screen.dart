@@ -9,6 +9,7 @@ import 'package:inventory_ibero/features/assets/domain/entities/scan_result.dart
 import 'package:inventory_ibero/features/assets/presentation/screens/asset_details_screen.dart';
 import 'package:inventory_ibero/features/assets/presentation/screens/asset_form_screen.dart';
 import 'package:inventory_ibero/features/dashboard/presentation/widgets/dashboard_activity_item.dart';
+import '../../../../core/presentation/widgets/app_image_widget.dart';
 
 import 'package:inventory_ibero/core/auth/authorization_service.dart';
 import 'package:inventory_ibero/core/auth/app_permissions.dart';
@@ -351,15 +352,11 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
           onTap: () => _showSettingsModal(context),
           child: Stack(
             children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: Colors.grey[200],
-                backgroundImage: user?.photoUrl != null
-                    ? NetworkImage(user!.photoUrl!)
-                    : null,
-                child: user?.photoUrl == null
-                    ? const Icon(Icons.person, color: Colors.grey)
-                    : null,
+              AppImageWidget(
+                imageUrl: user?.photoUrl,
+                type: AppImageType.user,
+                size: 48,
+                isCircular: true,
               ),
               Positioned(
                 right: 0,
