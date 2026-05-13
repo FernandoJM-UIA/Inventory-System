@@ -22,7 +22,7 @@ class StoreAssetRequest extends FormRequest
             'image_url' => 'nullable|url',
             'category_id' => 'required|uuid|exists:categories,id',
             'unit_of_measure_id' => 'required|uuid|exists:units_of_measure,id',
-            'location_id' => 'required|uuid|exists:locations,id',
+            'location_id' => 'nullable|uuid|exists:locations,id',
             'notes' => 'nullable|string',
             'image' => 'nullable|file|mimes:jpg,jpeg,png,webp,gif|max:5120',
         ];

@@ -239,7 +239,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
       serialNumber: _serialController.text.trim(),
       uiaNumber: _uiaController.text.trim(),
       categoryId: _selectedCategory!,
-      locationId: _selectedLocation!,
+      locationId: _selectedLocation,
       unitOfMeasureId: _selectedUnit!,
       status: _selectedStatus,
       customNotes: _notesController.text.trim(),
@@ -497,7 +497,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
                           loading: () => null,
                           error: (_, __) => null,
                         ),
-                        validator: (value) => value == null || value.isEmpty ? "Please select a location" : null,
+                        validator: (value) => null, // Location is optional
                         decoration: const InputDecoration(border: InputBorder.none),
                         hint: const Text("Select Location"),
                         isExpanded: true,

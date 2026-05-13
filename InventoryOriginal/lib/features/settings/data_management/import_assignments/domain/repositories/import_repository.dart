@@ -15,4 +15,5 @@ class ImportResult<T> {
 abstract class ImportRepository {
   Future<ImportResult<ImportSessionState>> parseAndValidateExcel(Uint8List fileBytes);
   Future<ImportResult<void>> commitImport(ImportSessionState state, String committedByUserId);
+  Future<ImportResult<ImportSessionState>> patchDraftSession(ImportSessionState state);
 }

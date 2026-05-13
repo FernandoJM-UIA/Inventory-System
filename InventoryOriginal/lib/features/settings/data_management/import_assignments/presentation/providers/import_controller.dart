@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/import_state.dart';
 import '../../domain/repositories/import_repository.dart';
@@ -8,23 +9,27 @@ import 'import_providers.dart';
 import '../../../../../../features/auth/presentation/controllers/auth_controller.dart'; 
 import '../../../../../../features/auth/presentation/providers/auth_providers.dart';
 
-
-import '../../../../../../features/assets/presentation/controllers/asset_controller.dart';
 import '../../../../../../features/assets/presentation/providers/asset_providers.dart';
+import '../../../../../../features/user_management/presentation/providers/user_providers.dart';
+import '../../../../../../features/dashboard/presentation/controllers/dashboard_controller_provider.dart';
 
 final importControllerProvider = StateNotifierProvider<ImportController, AsyncValue<ImportSessionState>>((ref) {
   final repo = ref.read(importRepositoryProvider);
-  final authState = ref.watch(authControllerProvider);
-  final assetController = ref.read(assetControllerProvider.notifier);
-  return ImportController(repo, authState, assetController);
+  return ImportController(repo, ref);
 });
 
 class ImportController extends StateNotifier<AsyncValue<ImportSessionState>> {
   final ImportRepository _repository;
-  final AuthState _authState;
-  final AssetController _assetController;
+  final Ref _ref;
+  Timer? _syncTimer;
   
-  ImportController(this._repository, this._authState, this._assetController) : super(const AsyncData(ImportSessionState()));
+  ImportController(this._repository, this._ref) : super(const AsyncData(ImportSessionState()));
+
+  @override
+  void dispose() {
+    _syncTimer?.cancel();
+    super.dispose();
+  }
   
   Future<void> loadFile(Uint8List bytes) async {
     state = const AsyncLoading();
@@ -35,6 +40,29 @@ class ImportController extends StateNotifier<AsyncValue<ImportSessionState>> {
       state = AsyncError(result.error ?? "Unknown error", StackTrace.current);
     }
   }
+
+  /// Syncs the local state with the backend draft session with debounce.
+  Future<void> syncDraft() async {
+    _syncTimer?.cancel();
+    final completer = Completer<void>();
+    _syncTimer = Timer(const Duration(seconds: 1), () async {
+      try {
+        final currentState = state.value;
+        if (currentState == null || currentState.sessionId == null) {
+          completer.complete();
+          return;
+        }
+        
+        final result = await _repository.patchDraftSession(currentState);
+        if (result.isSuccess && result.data != null) {
+          state = AsyncData(result.data!);
+        }
+      } finally {
+        completer.complete();
+      }
+    });
+    return completer.future;
+  }
   
   // Update User Details
   void updateUser(String tempId, ParsingUser updatedData) {
@@ -43,20 +71,13 @@ class ImportController extends StateNotifier<AsyncValue<ImportSessionState>> {
     
     List<ImportItem<ParsingUser>> newUsers = currentState.users.map((u) {
       if (u.id == tempId) {
-        // Run specific validation for this field
-        List<String> errors = [];
-         if (u.isNew && updatedData.email.isEmpty) errors.add("Email is required.");
-         
-        return u.copyWith(
-          data: updatedData,
-          errorMessages: errors,
-          status: errors.isEmpty ? ImportStatus.valid : u.status
-        );
+        return u.copyWith(data: updatedData);
       }
       return u;
     }).toList();
     
     state = AsyncData(currentState.copyWith(users: newUsers));
+    syncDraft();
   }
   
   // Update Asset Details
@@ -66,20 +87,13 @@ class ImportController extends StateNotifier<AsyncValue<ImportSessionState>> {
     
     List<ImportItem<ParsingAsset>> newAssets = currentState.assets.map((a) {
       if (a.id == tempId) {
-          List<String> errors = [];
-          if (updatedData.name.isEmpty) errors.add("Name is required");
-          if (updatedData.uiaNumber.isEmpty) errors.add("UIA is required");
-          
-          return a.copyWith(
-            data: updatedData,
-            errorMessages: errors,
-            status: errors.isEmpty ? ImportStatus.valid : a.status
-          );
+          return a.copyWith(data: updatedData);
       }
       return a;
     }).toList();
     
     state = AsyncData(currentState.copyWith(assets: newAssets));
+    syncDraft();
   }
   
   // Soft Delete
@@ -95,6 +109,7 @@ class ImportController extends StateNotifier<AsyncValue<ImportSessionState>> {
     }).toList();
     
     state = AsyncData(currentState.copyWith(assets: newAssets));
+    syncDraft();
   }
   
     // Undo Delete
@@ -110,34 +125,39 @@ class ImportController extends StateNotifier<AsyncValue<ImportSessionState>> {
     }).toList();
     
     state = AsyncData(currentState.copyWith(assets: newAssets));
+    syncDraft();
   }
   
   Future<String?> commit() async {
+    // 1. Ensure latest state is synced
+    if (_syncTimer?.isActive ?? false) {
+      _syncTimer?.cancel();
+      final currentState = state.value;
+      if (currentState != null) {
+        await _repository.patchDraftSession(currentState);
+      }
+    }
+
     final currentState = state.value;
     if (currentState == null) return "No state to commit";
     
-    String userId = '';
-    if (_authState is AuthAuthenticated) {
-      userId = _authState.user.id;
+    final authState = _ref.read(authControllerProvider);
+    String userId = 'system';
+    if (authState is AuthAuthenticated) {
+      userId = authState.user.id;
     }
-    
-    if (userId.isEmpty) {
-        return "You must be logged in to commit imports.";
-    }
-    
-    // Check blocking errors locally first to avoid unnecessary async call if obvious
-    if (currentState.hasBlockingErrors) {
-       return "Please resolve all errors (highlighted in red) before committing.";
-    }
-    
-    // NOTE: We do NOT set state = AsyncLoading() here to prevent the UI from rebuilding 
-    // and losing the current view. The UI (PreviewScreen) handles the loading overlay.
     
     final result = await _repository.commitImport(currentState, userId);
     
     if (result.isSuccess) {
-      // Trigger refresh of main asset list
-      await _assetController.loadAssets();
+      // 1. Invalidate affected providers
+      _ref.invalidate(assetControllerProvider);
+      _ref.invalidate(userControllerProvider);
+      _ref.invalidate(dashboardControllerProvider);
+      
+      // 2. Clear state
+      state = const AsyncData(ImportSessionState());
+      
       return null; // Success
     } else {
       return result.error ?? "Unknown commit error";

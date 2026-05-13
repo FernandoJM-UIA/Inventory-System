@@ -58,11 +58,19 @@ class EditableAssetTable extends ConsumerWidget {
                         icon: const Icon(Icons.delete_outline, color: Colors.red),
                         onPressed: () {
                            ref.read(importControllerProvider.notifier).deleteAsset(item.id);
-                           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                           
+                           final messenger = ScaffoldMessenger.of(context);
+                           messenger.hideCurrentSnackBar();
+                           messenger.showSnackBar(SnackBar(
                              content: const Text("Asset deleted."),
-                             action: SnackBarAction(label: "UNDO", onPressed: () {
-                                ref.read(importControllerProvider.notifier).undoDeleteAsset(item.id);
-                             }),
+                             duration: const Duration(seconds: 4),
+                             behavior: SnackBarBehavior.floating,
+                             action: SnackBarAction(
+                               label: "UNDO", 
+                               onPressed: () {
+                                 ref.read(importControllerProvider.notifier).undoDeleteAsset(item.id);
+                               }
+                             ),
                            ));
                         },
                       )

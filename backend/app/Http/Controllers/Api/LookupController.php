@@ -32,8 +32,8 @@ class LookupController extends Controller
     public function categoriesShow(Category $category) {
         return $this->success(new CategoryResource($category));
     }
-    public function categoriesStore(StoreLookupRequest $request) {
-        $category = Category::create($request->validated());
+    public function categoriesStore(StoreLookupRequest $request, \App\Services\LookupService $lookup) {
+        $category = $lookup->findOrCreateByName(Category::class, $request->name);
         return $this->success(new CategoryResource($category), 'Category created successfully', 201);
     }
     public function categoriesUpdate(UpdateLookupRequest $request, Category $category) {
@@ -52,8 +52,8 @@ class LookupController extends Controller
     public function unitsShow(UnitOfMeasure $unit) {
         return $this->success(new UnitOfMeasureResource($unit));
     }
-    public function unitsStore(StoreLookupRequest $request) {
-        $unit = UnitOfMeasure::create($request->validated());
+    public function unitsStore(StoreLookupRequest $request, \App\Services\LookupService $lookup) {
+        $unit = $lookup->findOrCreateByName(UnitOfMeasure::class, $request->name, ['abbreviation' => $request->abbreviation]);
         return $this->success(new UnitOfMeasureResource($unit), 'Unit created successfully', 201);
     }
     public function unitsUpdate(UpdateLookupRequest $request, UnitOfMeasure $unit) {
@@ -72,8 +72,8 @@ class LookupController extends Controller
     public function locationsShow(Location $location) {
         return $this->success(new LocationResource($location));
     }
-    public function locationsStore(StoreLookupRequest $request) {
-        $location = Location::create($request->validated());
+    public function locationsStore(StoreLookupRequest $request, \App\Services\LookupService $lookup) {
+        $location = $lookup->findOrCreateByName(Location::class, $request->name, ['level_id' => $request->level_id]);
         return $this->success(new LocationResource($location), 'Location created successfully', 201);
     }
     public function locationsUpdate(UpdateLookupRequest $request, Location $location) {
@@ -92,8 +92,8 @@ class LookupController extends Controller
     public function buildingsShow(Building $building) {
         return $this->success(new BuildingResource($building));
     }
-    public function buildingsStore(StoreLookupRequest $request) {
-        $building = Building::create($request->validated());
+    public function buildingsStore(StoreLookupRequest $request, \App\Services\LookupService $lookup) {
+        $building = $lookup->findOrCreateByName(Building::class, $request->name, ['department_id' => $request->department_id]);
         return $this->success(new BuildingResource($building), 'Building created successfully', 201);
     }
     public function buildingsUpdate(UpdateLookupRequest $request, Building $building) {
@@ -112,8 +112,8 @@ class LookupController extends Controller
     public function levelsShow(Level $level) {
         return $this->success(new LevelResource($level));
     }
-    public function levelsStore(StoreLookupRequest $request) {
-        $level = Level::create($request->validated());
+    public function levelsStore(StoreLookupRequest $request, \App\Services\LookupService $lookup) {
+        $level = $lookup->findOrCreateByName(Level::class, $request->name, ['building_id' => $request->building_id]);
         return $this->success(new LevelResource($level), 'Level created successfully', 201);
     }
     public function levelsUpdate(UpdateLookupRequest $request, Level $level) {
@@ -132,8 +132,8 @@ class LookupController extends Controller
     public function departmentsShow(Department $department) {
         return $this->success(new DepartmentResource($department));
     }
-    public function departmentsStore(StoreLookupRequest $request) {
-        $department = Department::create($request->validated());
+    public function departmentsStore(StoreLookupRequest $request, \App\Services\LookupService $lookup) {
+        $department = $lookup->findOrCreateByName(Department::class, $request->name);
         return $this->success(new DepartmentResource($department), 'Department created successfully', 201);
     }
     public function departmentsUpdate(UpdateLookupRequest $request, Department $department) {

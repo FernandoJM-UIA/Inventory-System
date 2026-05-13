@@ -102,14 +102,16 @@ class AssetCard extends StatelessWidget {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  _InfoBadge(
-                    icon: Icons.place_outlined,
-                    label: asset.locationId,
-                  ),
-                  const SizedBox(width: 12),
+                  if (asset.locationName != null || asset.locationId != null) ...[
+                    _InfoBadge(
+                      icon: Icons.place_outlined,
+                      label: asset.locationName ?? asset.locationId ?? "Not Specified",
+                    ),
+                    const SizedBox(width: 12),
+                  ],
                   _InfoBadge(
                     icon: Icons.category_outlined,
-                    label: asset.categoryId,
+                    label: asset.categoryName ?? asset.categoryId,
                   ),
                 ],
               ),

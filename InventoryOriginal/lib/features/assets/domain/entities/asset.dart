@@ -8,7 +8,7 @@ class Asset extends Equatable {
   final String serialNumber;
   final String uiaNumber;
   final String categoryId;
-  final String locationId;
+  final String? locationId;
   final String unitOfMeasureId;
   final AssetStatus status;
   final String? assignedUserId;
@@ -30,7 +30,7 @@ class Asset extends Equatable {
     required this.serialNumber,
     required this.uiaNumber,
     required this.categoryId,
-    required this.locationId,
+    this.locationId,
     required this.unitOfMeasureId,
     required this.status,
     this.assignedUserId,

@@ -7,7 +7,7 @@ class AssetModel extends Asset {
     required super.serialNumber,
     required super.uiaNumber,
     required super.categoryId,
-    required super.locationId,
+    super.locationId,
     required super.unitOfMeasureId,
     required super.status,
     super.assignedUserId,
@@ -32,8 +32,8 @@ class AssetModel extends Asset {
           ? (json['category']['id']?.toString() ?? '') 
           : (json['category_id']?.toString() ?? ''),
       locationId: (json['location'] != null && json['location'] is Map) 
-          ? (json['location']['id']?.toString() ?? '') 
-          : (json['location_id']?.toString() ?? ''),
+          ? (json['location']['id']?.toString()) 
+          : (json['location_id']?.toString()),
       unitOfMeasureId: (json['unit_of_measure'] != null && json['unit_of_measure'] is Map) 
           ? (json['unit_of_measure']['id']?.toString() ?? '') 
           : (json['unit_of_measure_id']?.toString() ?? ''),

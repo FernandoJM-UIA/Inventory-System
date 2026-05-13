@@ -223,7 +223,7 @@ class AssetService
                 $asset->id,
                 $actor->id,
                 'status_changed',
-                $persistedNote,
+                $this->buildHistoryNote($previousStatus, $newStatus, $notes, $assignmentContext),
                 [
                     'previous_status' => $previousStatus,
                     'new_status'      => $newStatus,
@@ -484,11 +484,12 @@ class AssetService
      * Build a consistent human-readable history note.
      */
     private function buildHistoryNote(
-        string  $from,
+        ?string $from,
         string  $to,
         ?string $notes,
         array   $ctx
     ): string {
+        $from = $from ?? 'available';
         $msg = "Status changed from '{$from}' to '{$to}'.";
 
         if ($to === 'assigned' && !empty($ctx['assigned_to'])) {

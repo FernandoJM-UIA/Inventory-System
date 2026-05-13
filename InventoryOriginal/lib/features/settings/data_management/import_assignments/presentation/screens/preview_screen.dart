@@ -100,7 +100,9 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> with SingleTicker
                         ),
                       );
                     } else {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      final messenger = ScaffoldMessenger.of(context);
+                      messenger.hideCurrentSnackBar();
+                      messenger.showSnackBar(SnackBar(
                         content: Row(children: [const Icon(Icons.error, color: Colors.white), const SizedBox(width: 8), Expanded(child: Text("Commit Failed: $error"))]),
                         backgroundColor: Colors.red[700],
                         duration: const Duration(seconds: 5),

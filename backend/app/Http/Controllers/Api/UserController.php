@@ -73,108 +73,39 @@ class UserController extends Controller
 
     // ─── CREATE ─────────────────────────────────────────────────────────────
 
-    public function store(StoreUserRequest $request): JsonResponse
+    public function store(StoreUserRequest $request, \App\Services\UserService $userService): JsonResponse
     {
-        $actor = $request->user();
-        $data  = $request->validated();
-
-        // ── Supervisor creation scope ────────────────────────────────────────
-        if ($actor->hasPermission('user.create') && !$actor->hasPermission('user.update')) {
-            // Actor is a Supervisor (has user.create but not global user.update)
-
-            // 1. Block privileged role creation (check BEFORE anything else)
-            $requestedRole = strtolower($data['role'] ?? '');
-            if (in_array($requestedRole, ['admin', 'supervisor'])) {
-                return $this->error('Supervisors cannot create admin or supervisor accounts.', 403);
-            }
-
-            // 2. Force manager_id to the Supervisor regardless of payload
-            $data['manager_id'] = $actor->id;
-        }
-
-        return DB::transaction(function () use ($data, $request) {
-            $data['password'] = Hash::make($data['password']);
-
-            if ($request->hasFile('image') || (isset($data['profile_image_url']) && empty($data['profile_image_url']))) {
-                unset($data['profile_image_url']);
-            }
-
-            $user = User::create($data);
-
-            // ── Role Assignment ──────────────────────────────────────────────
-            // Default to 'employee' if no role is provided
-            $roleName = strtolower($data['role'] ?? 'employee');
-            $role = \App\Models\Role::where('name', $roleName)->first();
-            
-            if ($role) {
-                $user->roles()->attach($role->id);
-            }
-
-            if ($request->hasFile('image')) {
-                $storedPath = app(\App\Services\MediaService::class)->store($request->file('image'), 'users');
-                $user->update(['profile_image_url' => $storedPath]);
-            }
-
-            $user->load(['department', 'manager', 'roles']);
-
+        try {
+            $user = $userService->createUser(
+                $request->validated(),
+                $request->user(),
+                $request->file('image')
+            );
             return $this->success(new UserResource($user), 'User created successfully', 201);
-        });
+        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+            return $this->error($e->getMessage(), 403);
+        } catch (\Exception $e) {
+            return $this->error('Failed to create user: ' . $e->getMessage(), 500);
+        }
     }
 
     // ─── UPDATE ─────────────────────────────────────────────────────────────
 
-    public function update(UpdateUserRequest $request, User $user): JsonResponse
+    public function update(UpdateUserRequest $request, User $user, \App\Services\UserService $userService): JsonResponse
     {
-        $actor = $request->user();
-
-        // Global update — Admin only
-        if ($actor->hasPermission('user.update')) {
-            // Full access — allowed
-        } elseif ($actor->hasPermission('user.update.team')) {
-            // Supervisor: only their direct reports
-            if ($user->manager_id !== $actor->id) {
-                return $this->error(
-                    'You can only update users within your team.',
-                    403
-                );
-            }
-        } else {
-            return $this->error('Forbidden', 403);
-        }
-
-        return DB::transaction(function () use ($request, $user) {
-            $data = $request->validated();
-
-            // Prevent clearing profile_image_url if not explicitly intended
-            if ($request->hasFile('image') || (isset($data['profile_image_url']) && empty($data['profile_image_url']))) {
-                unset($data['profile_image_url']);
-            }
-
-            if (!empty($data['password'])) {
-                $data['password'] = Hash::make($data['password']);
-            } else {
-                unset($data['password']);
-            }
-
-            $user->update($data);
-
-            if (!empty($data['role'])) {
-                $roleName = strtolower($data['role']);
-                $role = \App\Models\Role::where('name', $roleName)->first();
-                if ($role) {
-                    $user->roles()->sync([$role->id]);
-                }
-            }
-
-            if ($request->hasFile('image')) {
-                $storedPath = app(\App\Services\MediaService::class)->store($request->file('image'), 'users', $user->profile_image_url);
-                $user->update(['profile_image_url' => $storedPath]);
-            }
-
-            $user->load(['department', 'manager', 'roles']);
-
+        try {
+            $user = $userService->updateUser(
+                $user,
+                $request->validated(),
+                $request->user(),
+                $request->file('image')
+            );
             return $this->success(new UserResource($user), 'User updated successfully');
-        });
+        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+            return $this->error($e->getMessage(), 403);
+        } catch (\Exception $e) {
+            return $this->error('Failed to update user: ' . $e->getMessage(), 500);
+        }
     }
 
     // ─── DELETE ─────────────────────────────────────────────────────────────

@@ -106,4 +106,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('departments', [\App\Http\Controllers\Api\LookupController::class, 'departmentsStore'])->name('departments.store')->middleware('permission:department.create');
     Route::put('departments/{department}', [\App\Http\Controllers\Api\LookupController::class, 'departmentsUpdate'])->name('departments.update')->middleware('permission:department.update');
     Route::delete('departments/{department}', [\App\Http\Controllers\Api\LookupController::class, 'departmentsDestroy'])->name('departments.destroy')->middleware('permission:department.delete');
+
+    // ── Assignment Import Endpoints ─────────────────────────────────────────
+    Route::prefix('imports/assignments')->group(function () {
+        Route::post('/',              [\App\Http\Controllers\Api\AssignmentImportController::class, 'store']  )->middleware('permission:import.assignments.create');
+        Route::get('/{session}',      [\App\Http\Controllers\Api\AssignmentImportController::class, 'show']   )->middleware('permission:import.assignments.view');
+        Route::patch('/{session}',    [\App\Http\Controllers\Api\AssignmentImportController::class, 'update'] )->middleware('permission:import.assignments.create');
+        Route::delete('/{session}',   [\App\Http\Controllers\Api\AssignmentImportController::class, 'destroy'])->middleware('permission:import.assignments.create');
+        Route::post('/{session}/commit', [\App\Http\Controllers\Api\AssignmentImportController::class, 'commit'])->middleware('permission:import.assignments.commit');
+    });
 });

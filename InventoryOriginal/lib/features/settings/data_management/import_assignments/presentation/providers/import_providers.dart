@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../../../core/providers/network_providers.dart';
 
 // Data Sources
 import '../../data/datasources/xls_to_csv_converter.dart';
@@ -9,10 +10,6 @@ import '../../domain/repositories/import_repository.dart';
 import '../../data/repositories/import_repository_impl.dart';
 
 // Dependency Providers
-import '../../../../../assets/presentation/providers/asset_providers.dart';
-import '../../../../assets/categories/presentation/providers/asset_category_providers.dart';
-import '../../../../../../features/user_management/presentation/providers/user_providers.dart';
-
 // --- Data Source Providers ---
 
 final xlsToCsvConverterProvider = Provider<XlsToCsvConverter>((ref) {
@@ -29,8 +26,6 @@ final importRepositoryProvider = Provider<ImportRepository>((ref) {
   return ImportRepositoryImpl(
     ref.read(xlsToCsvConverterProvider),
     ref.read(csvParserProvider),
-    ref.watch(userRepositoryProvider),
-    ref.watch(assetCategoryRepositoryProvider), 
-    ref.watch(assetRepositoryProvider),
+    ref.read(apiClientProvider),
   );
 });

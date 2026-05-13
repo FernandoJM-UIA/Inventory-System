@@ -74,6 +74,10 @@ class PermissionSeeder extends Seeder
                 'user.permission.revoke' => 'Revoke direct permissions from a user',
                 'user.view.permissions' => 'View effective permissions for a user',
                 'user.view.own' => 'View their own user profile and assignments',
+                // Assignment Import
+                'import.assignments.create' => 'Initiate and edit assignment imports',
+                'import.assignments.view' => 'View draft assignment import sessions',
+                'import.assignments.commit' => 'Commit assignment imports to the database',
             ];
             
             foreach ($permissions as $code => $description) {

@@ -44,22 +44,26 @@ class ImportItem<T> extends Equatable {
 }
 
 class ImportSessionState extends Equatable {
+  final String? sessionId; // UUID from backend
   final List<ImportItem<ParsingAsset>> assets;
   final List<ImportItem<ParsingUser>> users;
   final List<ImportItem<ParsingCategory>> categories;
 
   const ImportSessionState({
+    this.sessionId,
     this.assets = const [],
     this.users = const [],
     this.categories = const [],
   });
   
   ImportSessionState copyWith({
+    String? sessionId,
     List<ImportItem<ParsingAsset>>? assets,
     List<ImportItem<ParsingUser>>? users,
     List<ImportItem<ParsingCategory>>? categories,
   }) {
     return ImportSessionState(
+      sessionId: sessionId ?? this.sessionId,
       assets: assets ?? this.assets,
       users: users ?? this.users,
       categories: categories ?? this.categories,
@@ -71,7 +75,7 @@ class ImportSessionState extends Equatable {
     users.any((u) => u.errorMessages.isNotEmpty && u.status != ImportStatus.softDeleted);
 
   @override
-  List<Object?> get props => [assets, users, categories];
+  List<Object?> get props => [sessionId, assets, users, categories];
 }
 
 
@@ -85,6 +89,13 @@ class ParsingAsset extends Equatable {
   final String? location;
   final String unitOfMeasure;
   
+  // Backend Reconciliation Metadata (Crucial to avoid data loss on PATCH)
+  final String? categoryId;
+  final String? locationId;
+  final String? unitId;
+  final String? existingAssetId;
+  final bool isDuplicate;
+  
   const ParsingAsset({
       required this.name,
       required this.uiaNumber,
@@ -93,6 +104,11 @@ class ParsingAsset extends Equatable {
       required this.assignedUserTempId,
       this.location,
       this.unitOfMeasure = 'piece',
+      this.categoryId,
+      this.locationId,
+      this.unitId,
+      this.existingAssetId,
+      this.isDuplicate = false,
   });
   
   ParsingAsset copyWith({
@@ -103,6 +119,11 @@ class ParsingAsset extends Equatable {
     String? assignedUserTempId,
     String? location,
     String? unitOfMeasure,
+    String? categoryId,
+    String? locationId,
+    String? unitId,
+    String? existingAssetId,
+    bool? isDuplicate,
   }) {
     return ParsingAsset(
       name: name ?? this.name,
@@ -112,11 +133,20 @@ class ParsingAsset extends Equatable {
       assignedUserTempId: assignedUserTempId ?? this.assignedUserTempId,
       location: location ?? this.location,
       unitOfMeasure: unitOfMeasure ?? this.unitOfMeasure,
+      categoryId: categoryId ?? this.categoryId,
+      locationId: locationId ?? this.locationId,
+      unitId: unitId ?? this.unitId,
+      existingAssetId: existingAssetId ?? this.existingAssetId,
+      isDuplicate: isDuplicate ?? this.isDuplicate,
     );
   }
 
   @override
-  List<Object?> get props => [name, uiaNumber, serialNumber, categoryName, assignedUserTempId, location, unitOfMeasure];
+  List<Object?> get props => [
+    name, uiaNumber, serialNumber, categoryName, assignedUserTempId, 
+    location, unitOfMeasure, categoryId, locationId, unitId, 
+    existingAssetId, isDuplicate
+  ];
 }
 
 class ParsingUser extends Equatable {
@@ -126,12 +156,20 @@ class ParsingUser extends Equatable {
   final String email;
   final String employeeId; // Parsed or added
   
+  // Backend Reconciliation Metadata
+  final String? id; // Real DB ID if existing
+  final String? departmentId;
+  final String? departmentName;
+  
   const ParsingUser({
       required this.tempId,
       required this.firstName,
       this.lastName = '',
       this.email = '',
       this.employeeId = '',
+      this.id,
+      this.departmentId,
+      this.departmentName,
   });
 
   ParsingUser copyWith({
@@ -139,6 +177,9 @@ class ParsingUser extends Equatable {
     String? lastName,
     String? email,
     String? employeeId,
+    String? id,
+    String? departmentId,
+    String? departmentName,
   }) {
     return ParsingUser(
       tempId: tempId,
@@ -146,11 +187,14 @@ class ParsingUser extends Equatable {
       lastName: lastName ?? this.lastName,
       email: email ?? this.email,
       employeeId: employeeId ?? this.employeeId,
+      id: id ?? this.id,
+      departmentId: departmentId ?? this.departmentId,
+      departmentName: departmentName ?? this.departmentName,
     );
   }
 
   @override
-  List<Object?> get props => [tempId, firstName, lastName, email, employeeId];
+  List<Object?> get props => [tempId, firstName, lastName, email, employeeId, id, departmentId, departmentName];
 }
 
 class ParsingCategory extends Equatable {

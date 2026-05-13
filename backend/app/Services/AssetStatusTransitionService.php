@@ -32,8 +32,9 @@ class AssetStatusTransitionService
     /**
      * Returns whether the transition from $currentStatus → $targetStatus is valid.
      */
-    public static function isValidTransition(string $currentStatus, string $targetStatus): bool
+    public static function isValidTransition(?string $currentStatus, string $targetStatus): bool
     {
+        $currentStatus = $currentStatus ?? 'available';
         // Same status is caught by the no-op guard before this is called
         $allowed = self::allowedSourceStatuses($targetStatus);
 
@@ -48,8 +49,9 @@ class AssetStatusTransitionService
     /**
      * Returns a human-readable error message for an invalid transition.
      */
-    public static function invalidTransitionMessage(string $from, string $to): string
+    public static function invalidTransitionMessage(?string $from, string $to): string
     {
+        $from = $from ?? 'available';
         $allowed = self::allowedSourceStatuses($to);
 
         if (empty($allowed)) {
