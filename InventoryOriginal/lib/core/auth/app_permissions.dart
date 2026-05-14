@@ -64,5 +64,9 @@ class AppPermissions {
   static const String reportExport = 'report.export';
 
   // Role permissions
+  static const String roleView = 'role.view';
+  static const String roleCreate = 'role.create';
+  static const String roleUpdate = 'role.update';
+  static const String roleDelete = 'role.delete';
   static const String roleAssign = 'role.assign';
 }

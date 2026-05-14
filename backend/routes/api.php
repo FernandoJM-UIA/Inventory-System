@@ -63,6 +63,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/users/{user}/permissions',   [UserPermissionController::class, 'grant'] )->middleware('permission:user.permission.grant');
     Route::delete('/users/{user}/permissions', [UserPermissionController::class, 'revoke'])->middleware('permission:user.permission.revoke');
 
+    // ── Role & System Permission Endpoints ─────────────────────────────────
+    Route::get('/permissions', [\App\Http\Controllers\Api\PermissionController::class, 'index'])->middleware('permission:role.view|user.permission.grant');
+    
+    Route::get('/roles',                [\App\Http\Controllers\Api\RoleController::class, 'index'])->middleware('permission:role.view|user.permission.grant');
+    Route::get('/roles/{role}',         [\App\Http\Controllers\Api\RoleController::class, 'show'])->middleware('permission:role.view|user.permission.grant');
+    Route::post('/roles',               [\App\Http\Controllers\Api\RoleController::class, 'store'])->middleware('permission:role.create');
+    Route::put('/roles/{role}',          [\App\Http\Controllers\Api\RoleController::class, 'update'])->middleware('permission:role.update');
+    Route::delete('/roles/{role}',       [\App\Http\Controllers\Api\RoleController::class, 'destroy'])->middleware('permission:role.delete');
+
     // ── Lookup/Reference Tables ───────────────────────────────────────────
     Route::apiResource('categories',  \App\Http\Controllers\Api\LookupController::class)->except(['show'])->parameters(['categories' => 'category'])->middleware([
         'index'   => 'permission:category.view',

@@ -10,6 +10,7 @@ import '../providers/user_providers.dart';
 import '../../../../core/auth/app_permissions.dart';
 import '../../../../core/presentation/widgets/permission_gate.dart';
 import '../../../../core/presentation/widgets/app_image_widget.dart';
+import '../../../settings/roles_permissions/presentation/widgets/user_permissions_tab.dart';
 
 class UserDetailsScreen extends ConsumerStatefulWidget {
 
@@ -35,7 +36,7 @@ class _UserDetailsScreenState extends ConsumerState<UserDetailsScreen> {
     final detailsState = ref.watch(userDetailsControllerProvider(widget.user.id));
 
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         backgroundColor: Colors.grey[50],
         appBar: AppBar(
@@ -50,6 +51,7 @@ class _UserDetailsScreenState extends ConsumerState<UserDetailsScreen> {
             tabs: [
               Tab(text: 'Current Assignments'),
               Tab(text: 'History'),
+              Tab(text: 'Permissions'),
             ],
           ),
         ),
@@ -109,6 +111,11 @@ class _UserDetailsScreenState extends ConsumerState<UserDetailsScreen> {
                         },
                       );
                     },
+                  ),
+                  // Tab 3: Permissions
+                  PermissionGate(
+                    permissions: const [AppPermissions.roleView, AppPermissions.userViewPermissions],
+                    child: UserPermissionsTab(userId: widget.user.id),
                   ),
                 ],
               ),
