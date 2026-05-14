@@ -32,13 +32,13 @@ class _PermissionsView extends StatelessWidget {
       children: [
         _buildSummaryCards(),
         const SizedBox(height: 24),
-        _buildSectionHeader('Direct Overrides', Icons.bolt, Colors.orange),
+        _buildSectionHeader('Direct Overrides'),
         if (data.directPermissions.isEmpty)
           _buildEmptyCard('No direct overrides configured.')
         else
           ...data.directPermissions.map((o) => _OverrideCard(directOverride: o)),
         const SizedBox(height: 24),
-        _buildSectionHeader('Inherited Permissions', Icons.account_tree_outlined, Colors.blue),
+        _buildSectionHeader('Inherited Permissions'),
         _InheritedPermissionsList(permissions: data.rolePermissions),
       ],
     );
@@ -81,26 +81,32 @@ class _PermissionsView extends StatelessWidget {
     );
   }
 
-  Widget _buildSectionHeader(String title, IconData icon, Color color) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12, left: 4),
-      child: Row(
-        children: [
-          Icon(icon, size: 20, color: color),
+ Widget _buildSectionHeader(
+  String title, {
+  IconData? icon,
+  Color? color,
+}) {
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 12, left: 4),
+    child: Row(
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: 20, color: color ?? Colors.grey),
           const SizedBox(width: 8),
-          Text(
-            title.toUpperCase(),
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: Colors.grey[700],
-              letterSpacing: 1.1,
-            ),
-          ),
         ],
-      ),
-    );
-  }
+        Text(
+          title.toUpperCase(),
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.bold,
+            color: Colors.grey[700],
+            letterSpacing: 1.1,
+          ),
+        ),
+      ],
+    ),
+  );
+}
 
   Widget _buildEmptyCard(String message) {
     return Container(
