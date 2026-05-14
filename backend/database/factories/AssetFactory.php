@@ -27,7 +27,7 @@ class AssetFactory extends Factory
             'category_id' => Category::factory(),
             'location_id' => Location::factory(),
             'unit_of_measure_id' => UnitOfMeasure::factory(),
-            'note' => fake()->sentence(),
+            'notes' => fake()->sentence(),
         ];
     }
 }

@@ -10,7 +10,7 @@ class Level extends Model
 {
     use HasUuids, HasFactory;
 
-    protected $fillable = ['name'];
+    protected $fillable = ['name', 'level_number'];
 
 
 }

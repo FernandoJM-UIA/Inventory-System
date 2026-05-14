@@ -14,21 +14,23 @@ class OrganizationSeeder extends Seeder
     public function run(): void
     {
         DB::transaction(function () {
-            $dept = Department::firstOrCreate(['name' => 'Central Information Technology']);
+            // Seed structural entities as standalone records (Decoupled Schema)
             
-            $bldg = Building::firstOrCreate(
-                ['name' => 'Main Tech Hub'],
-                ['department_id' => $dept->id]
-            );
+            Department::firstOrCreate(['name' => 'Central Information Technology']);
+            Department::firstOrCreate(['name' => 'Human Resources']);
+            Department::firstOrCreate(['name' => 'Finance and Accounting']);
             
-            $level = Level::firstOrCreate(
-                ['name' => 'Floor 1'],
-                ['building_id' => $bldg->id]
-            );
+            Building::firstOrCreate(['name' => 'Main Tech Hub']);
+            Building::firstOrCreate(['name' => 'Administrative Center']);
+            Building::firstOrCreate(['name' => 'South Campus Annex']);
             
-            Location::firstOrCreate(
-                ['name' => 'Server Room Alpha', 'level_id' => $level->id]
-            );
+            Level::firstOrCreate(['name' => 'Floor 1', 'level_number' => 1]);
+            Level::firstOrCreate(['name' => 'Floor 2', 'level_number' => 2]);
+            Level::firstOrCreate(['name' => 'Basement', 'level_number' => 0]);
+            
+            Location::firstOrCreate(['name' => 'Server Room Alpha']);
+            Location::firstOrCreate(['name' => 'Help Desk Station 1']);
+            Location::firstOrCreate(['name' => 'Storage Room B']);
         });
     }
 }

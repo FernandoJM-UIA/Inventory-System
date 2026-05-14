@@ -19,7 +19,8 @@ class Asset extends Model
         'category_id',
         'unit_of_measure_id',
         'location_id',
-        'notes'
+        'notes',
+        'status'
     ];
 
     public function category() { return $this->belongsTo(Category::class); }
