@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../domain/entities/asset_category.dart';
 import '../providers/asset_category_providers.dart';
+import 'package:inventory_ibero/core/presentation/utils/form_utils.dart';
+import 'package:inventory_ibero/core/presentation/services/notification_service.dart';
 
 class AssetCategoryFormScreen extends ConsumerStatefulWidget {
   final AssetCategory? existingCategory;
@@ -48,20 +50,16 @@ class _AssetCategoryFormScreenState extends ConsumerState<AssetCategoryFormScree
         }
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(widget.existingCategory != null
-                  ? 'Category updated successfully'
-                  : 'Category created successfully'),
-            ),
+          final isEditing = widget.existingCategory != null;
+          FormUtils.handleSuccess(
+            context, 
+            ref, 
+            isEditing ? 'Asset category updated successfully' : 'Asset category created successfully'
           );
-          Navigator.pop(context);
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error: $e')),
-          );
+          FormUtils.handleError(context, ref, 'Error: $e');
         }
       }
     }

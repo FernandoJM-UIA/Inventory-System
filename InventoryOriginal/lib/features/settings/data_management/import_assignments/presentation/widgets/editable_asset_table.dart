@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/import_state.dart';
 import '../providers/import_controller.dart';
+import 'package:inventory_ibero/core/presentation/services/notification_service.dart';
 
 class EditableAssetTable extends ConsumerWidget {
   final List<ImportItem<ParsingAsset>> assets;
@@ -59,19 +60,13 @@ class EditableAssetTable extends ConsumerWidget {
                         onPressed: () {
                            ref.read(importControllerProvider.notifier).deleteAsset(item.id);
                            
-                           final messenger = ScaffoldMessenger.of(context);
-                           messenger.hideCurrentSnackBar();
-                           messenger.showSnackBar(SnackBar(
-                             content: const Text("Asset deleted."),
-                             duration: const Duration(seconds: 4),
-                             behavior: SnackBarBehavior.floating,
-                             action: SnackBarAction(
-                               label: "UNDO", 
-                               onPressed: () {
-                                 ref.read(importControllerProvider.notifier).undoDeleteAsset(item.id);
-                               }
-                             ),
-                           ));
+                           ref.read(notificationServiceProvider).show(
+                             "Asset deleted successfully",
+                             type: NotificationType.success,
+                             onUndo: () {
+                               ref.read(importControllerProvider.notifier).undoDeleteAsset(item.id);
+                             },
+                           );
                         },
                       )
                     ],

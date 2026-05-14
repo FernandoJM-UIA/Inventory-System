@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../domain/entities/department.dart';
 import '../providers/department_providers.dart';
+import 'package:inventory_ibero/core/presentation/utils/form_utils.dart';
+import 'package:inventory_ibero/core/presentation/services/notification_service.dart';
 
 class DepartmentFormScreen extends ConsumerStatefulWidget {
   final Department? existingDepartment;
@@ -48,20 +50,16 @@ class _DepartmentFormScreenState extends ConsumerState<DepartmentFormScreen> {
         }
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(widget.existingDepartment != null
-                  ? 'Department updated successfully'
-                  : 'Department created successfully'),
-            ),
+          final isEditing = widget.existingDepartment != null;
+          FormUtils.handleSuccess(
+            context,
+            ref,
+            isEditing ? 'Department updated successfully' : 'Department created successfully'
           );
-          Navigator.pop(context);
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error: $e')),
-          );
+          FormUtils.handleError(context, ref, 'Error: $e');
         }
       }
     }

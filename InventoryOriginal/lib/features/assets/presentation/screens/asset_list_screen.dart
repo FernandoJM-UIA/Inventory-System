@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:inventory_ibero/core/presentation/services/notification_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inventory_ibero/features/master_data/presentation/controllers/master_data_controller.dart';
 import 'package:inventory_ibero/features/master_data/presentation/providers/master_data_providers.dart';
@@ -805,23 +806,15 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
             onPressed: () async {
               Navigator.pop(context); // Close dialog
               setState(() => _isProcessing = true);
-              final messenger = ScaffoldMessenger.of(context);
               
               try {
                 await ref.read(assetControllerProvider.notifier).deleteAsset(asset.id);
                 if (mounted) {
-                   messenger.showSnackBar(
-                    const SnackBar(
-                      content: Text('Asset deleted successfully.'),
-                      backgroundColor: Colors.green,
-                    ),
-                  );
+                   ref.read(notificationServiceProvider).success('Asset deleted successfully.');
                 }
               } catch (e) {
                 if (mounted) {
-                  messenger.showSnackBar(
-                    SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-                  );
+                  ref.read(notificationServiceProvider).error('Error: $e');
                 }
               } finally {
                 if (mounted) {
@@ -852,18 +845,12 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
             onPressed: () async {
               Navigator.pop(context); // Close dialog first
               setState(() => _isProcessing = true);
-              final messenger = ScaffoldMessenger.of(context);
 
               try {
                 await ref.read(assetControllerProvider.notifier).deleteAssets(_selectedAssetIds.toList());
                 
                 if (mounted) {
-                  messenger.showSnackBar(
-                    SnackBar(
-                      content: Text('${_selectedAssetIds.length} assets deleted successfully.'),
-                      backgroundColor: Colors.green,
-                    ),
-                  );
+                  ref.read(notificationServiceProvider).success('${_selectedAssetIds.length} assets deleted successfully.');
                   // Clear selection
                   setState(() {
                     _selectedAssetIds.clear();
@@ -872,9 +859,7 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                 }
               } catch (e) {
                 if (mounted) {
-                  messenger.showSnackBar(
-                    SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-                  );
+                  ref.read(notificationServiceProvider).error('Error: $e');
                 }
               } finally {
                 if (mounted) {

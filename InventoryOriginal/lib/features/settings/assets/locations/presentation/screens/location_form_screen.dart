@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/location.dart';
 import '../providers/location_providers.dart';
+import 'package:inventory_ibero/core/presentation/utils/form_utils.dart';
+import 'package:inventory_ibero/core/presentation/services/notification_service.dart';
 
 class LocationFormScreen extends ConsumerStatefulWidget {
   final Location? existingLocation;
@@ -44,16 +46,16 @@ class _LocationFormScreenState extends ConsumerState<LocationFormScreen> {
           );
         }
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Location saved successfully')),
+          final isEditing = widget.existingLocation != null;
+          FormUtils.handleSuccess(
+            context,
+            ref,
+            isEditing ? 'Location updated successfully' : 'Location created successfully'
           );
-          Navigator.pop(context);
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error: $e')),
-          );
+          FormUtils.handleError(context, ref, 'Error: $e');
         }
       }
     }

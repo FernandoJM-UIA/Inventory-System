@@ -4,6 +4,7 @@ import '../providers/asset_category_providers.dart';
 import 'asset_category_form_screen.dart';
 import '../../../../../../core/auth/app_permissions.dart';
 import '../../../../../../core/presentation/widgets/permission_gate.dart';
+import 'package:inventory_ibero/core/presentation/services/notification_service.dart';
 
 
 class AssetCategoryListScreen extends ConsumerWidget {
@@ -119,15 +120,11 @@ class AssetCategoryListScreen extends ConsumerWidget {
                               try {
                                 await ref.read(assetCategoryListControllerProvider.notifier).deleteCategory(category.id);
                                 if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text('Category deleted successfully')),
-                                  );
+                                  ref.read(notificationServiceProvider).success('Category deleted successfully');
                                 }
                               } catch (e) {
                                 if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Error deleting category: $e')),
-                                  );
+                                  ref.read(notificationServiceProvider).error('Error deleting category: $e');
                                 }
                               }
                             }

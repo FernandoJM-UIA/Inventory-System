@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/department_providers.dart';
+import 'package:inventory_ibero/core/presentation/services/notification_service.dart';
 import 'department_form_screen.dart';
 import '../../../../../../core/auth/app_permissions.dart';
 import '../../../../../../core/presentation/widgets/permission_gate.dart';
@@ -119,15 +120,11 @@ class DepartmentListScreen extends ConsumerWidget {
                               try {
                                 await ref.read(departmentListControllerProvider.notifier).deleteDepartment(department.id);
                                 if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text('Department deleted successfully')),
-                                  );
+                                  ref.read(notificationServiceProvider).success('Department deleted successfully');
                                 }
                               } catch (e) {
                                 if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Error deleting department: $e')),
-                                  );
+                                  ref.read(notificationServiceProvider).error('Error: $e');
                                 }
                               }
                             }

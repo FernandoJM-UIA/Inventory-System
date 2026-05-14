@@ -16,6 +16,7 @@ import 'package:inventory_ibero/core/auth/app_permissions.dart';
 
 import '../controllers/dashboard_controller_provider.dart';
 import '../controllers/dashboard_state.dart';
+import 'package:inventory_ibero/core/presentation/services/notification_service.dart';
 
 class DashboardHomeScreen extends ConsumerStatefulWidget {
   const DashboardHomeScreen({super.key});
@@ -89,9 +90,7 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
               trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
               onTap: () {
                 Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Edit Profile coming soon')),
-                );
+                ref.read(notificationServiceProvider).info('Edit Profile coming soon');
               },
             ),
             const SizedBox(height: 8),
@@ -154,22 +153,7 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
     if (code == null || !mounted) return;
 
     // Show a brief loading indicator while the backend resolves the asset
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Row(
-          children: [
-            SizedBox(
-              width: 18, height: 18,
-              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-            ),
-            SizedBox(width: 12),
-            Text('Looking up asset...'),
-          ],
-        ),
-        duration: Duration(seconds: 5),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    ref.read(notificationServiceProvider).info('Looking up asset...');
 
     final result = await ref.read(assetControllerProvider.notifier).scanAsset(code);
 

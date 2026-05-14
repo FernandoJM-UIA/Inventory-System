@@ -13,6 +13,8 @@ import '../../../../core/presentation/widgets/searchable_selection_sheet.dart';
 import '../../../../features/auth/domain/entities/user.dart';
 import '../../../../features/user_management/presentation/providers/user_providers.dart';
 import '../../../../features/user_management/presentation/controllers/user_controller.dart';
+import 'package:inventory_ibero/core/presentation/services/notification_service.dart';
+import 'package:inventory_ibero/core/presentation/utils/form_utils.dart';
 
 class AssetFormScreen extends ConsumerStatefulWidget {
   final Asset? existingAsset;
@@ -24,7 +26,7 @@ class AssetFormScreen extends ConsumerStatefulWidget {
   ConsumerState<AssetFormScreen> createState() => _AssetFormScreenState();
 }
 
-class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTickerProviderStateMixin {
+class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
   final _formKey = GlobalKey<FormState>();
   
   late TextEditingController _nameController;
@@ -42,13 +44,6 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
 
   final ImagePicker _picker = ImagePicker();
 
-
-
-  // Animation for Toast
-  late AnimationController _toastController;
-  late Animation<double> _toastAnimation;
-  OverlayEntry? _toastEntry;
-
   @override
   void initState() {
     super.initState();
@@ -65,16 +60,6 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
     if (asset != null) {
       _selectedStatus = asset.status;
     }
-
-    _toastController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 300),
-    );
-    _toastAnimation = CurvedAnimation(
-      parent: _toastController,
-      curve: Curves.easeOutBack,
-      reverseCurve: Curves.easeIn,
-    );
   }
 
   @override
@@ -84,80 +69,9 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
     _uiaController.dispose();
     _notesController.dispose();
     _assignedUserController.dispose();
-    _toastController.dispose();
-    _removeToast();
     super.dispose();
   }
 
-  void _showToast(String message, {bool isSuccess = true}) {
-    _removeToast();
-    setState(() {
-      // Toast message updated via closure in OverlayEntry
-    });
-
-    _toastEntry = OverlayEntry(
-      builder: (context) => Positioned(
-        bottom: 40,
-        left: 20,
-        right: 20,
-        child: Material(
-          color: Colors.transparent,
-          child: ScaleTransition(
-            scale: _toastAnimation,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(30),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    isSuccess ? Icons.check_circle : Icons.error,
-                    color: isSuccess ? Colors.green : const Color(0xFFE53935),
-                  ),
-                  const SizedBox(width: 12),
-                  Flexible(
-                    child: Text(
-                      message,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                        color: Colors.black87,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-
-    Overlay.of(context).insert(_toastEntry!);
-    _toastController.forward();
-
-    Future.delayed(const Duration(seconds: 3), () {
-      if (mounted) {
-        _toastController.reverse().then((_) => _removeToast());
-      }
-    });
-  }
-
-  void _removeToast() {
-    _toastEntry?.remove();
-    _toastEntry = null;
-  }
 
   Future<void> _pickImage() async {
     showModalBottomSheet(
@@ -202,7 +116,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
         });
       }
     } catch (e) {
-      _showToast('Failed to pick image: $e', isSuccess: false);
+      ref.read(notificationServiceProvider).error('Failed to pick image: $e');
     }
   }
 
@@ -219,12 +133,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
 
   Future<void> _saveAsset() async {
     if (!_formKey.currentState!.validate()) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Please correct the errors in the form"),
-          backgroundColor: Colors.red,
-        ),
-      );
+      ref.read(notificationServiceProvider).error("Please correct the errors in the form");
       return;
     }
 
@@ -257,13 +166,16 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
       }
 
       if (mounted) {
-        _showToast(isEditing ? "Asset updated successfully" : "Asset created successfully");
-        Navigator.pop(context);
+        FormUtils.handleSuccess(
+          context,
+          ref,
+          isEditing ? "Asset updated successfully" : "Asset created successfully"
+        );
       }
     } catch (e) {
       if (mounted) {
-        // Map common technical errors to friendly messages
         String message = e.toString();
+        // Friendly mapping (keeping the logic I added earlier)
         if (message.contains('category_id') && message.contains('uuid')) {
           message = "Please select a valid category.";
         } else if (message.contains('location_id') && message.contains('uuid')) {
@@ -276,7 +188,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
           message = "Error uploading image. Please check the file format.";
         }
 
-        _showToast(message, isSuccess: false);
+        FormUtils.handleError(context, ref, message);
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -597,7 +509,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
                                  );
                                } else {
                                  ref.read(userControllerProvider.notifier).loadUsers();
-                                 _showToast("Loading users...", isSuccess: false);
+                                 ref.read(notificationServiceProvider).info("Loading users...");
                                }
                              },
                              child: IgnorePointer(

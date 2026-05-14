@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/unit_of_measure.dart';
 import '../providers/unit_providers.dart';
+import 'package:inventory_ibero/core/presentation/utils/form_utils.dart';
+import 'package:inventory_ibero/core/presentation/services/notification_service.dart';
 
 class UnitFormScreen extends ConsumerStatefulWidget {
   final UnitOfMeasure? existingUnit;
@@ -49,16 +51,16 @@ class _UnitFormScreenState extends ConsumerState<UnitFormScreen> {
           );
         }
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Unit saved successfully')),
+          final isEditing = widget.existingUnit != null;
+          FormUtils.handleSuccess(
+            context,
+            ref,
+            isEditing ? 'Unit of measure updated successfully' : 'Unit of measure created successfully'
           );
-          Navigator.pop(context);
         }
       } catch (e) {
         if (mounted) {
-           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error: $e')),
-          );
+          FormUtils.handleError(context, ref, 'Error: $e');
         }
       }
     }

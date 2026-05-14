@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/level_providers.dart';
+import 'package:inventory_ibero/core/presentation/services/notification_service.dart';
 import 'level_form_screen.dart';
 import '../../../../../../core/auth/app_permissions.dart';
 import '../../../../../../core/presentation/widgets/permission_gate.dart';
@@ -119,15 +120,11 @@ class LevelListScreen extends ConsumerWidget {
                               try {
                                 await ref.read(levelListControllerProvider.notifier).deleteLevel(level.id);
                                 if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text('Level deleted successfully')),
-                                  );
+                                  ref.read(notificationServiceProvider).success('Level deleted successfully');
                                 }
                               } catch (e) {
                                 if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Error deleting level: $e')),
-                                  );
+                                  ref.read(notificationServiceProvider).error('Error: $e');
                                 }
                               }
                             }

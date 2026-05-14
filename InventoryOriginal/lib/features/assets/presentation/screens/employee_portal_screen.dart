@@ -4,6 +4,7 @@ import '../../domain/entities/asset.dart';
 import '../providers/asset_providers.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
+import 'package:inventory_ibero/core/presentation/services/notification_service.dart';
 import '../widgets/asset_card.dart';
 import 'asset_details_screen.dart';
 
@@ -97,9 +98,7 @@ class _EmployeePortalScreenState extends ConsumerState<EmployeePortalScreen> {
                       onEdit: () {
                          // Employees can't edit, but we need to pass the callback.
                          // Maybe show a snackbar or just do nothing.
-                         ScaffoldMessenger.of(context).showSnackBar(
-                           const SnackBar(content: Text('Editing is restricted to Admins')),
-                         );
+                         ref.read(notificationServiceProvider).info('Editing is restricted to Admins');
                       },
                     );
                   },

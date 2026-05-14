@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../domain/entities/building.dart';
 import '../providers/building_providers.dart';
+import 'package:inventory_ibero/core/presentation/utils/form_utils.dart';
+import 'package:inventory_ibero/core/presentation/services/notification_service.dart';
 
 class BuildingFormScreen extends ConsumerStatefulWidget {
   final Building? existingBuilding;
@@ -48,20 +50,16 @@ class _BuildingFormScreenState extends ConsumerState<BuildingFormScreen> {
         }
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(widget.existingBuilding != null
-                  ? 'Building updated successfully'
-                  : 'Building created successfully'),
-            ),
+          final isEditing = widget.existingBuilding != null;
+          FormUtils.handleSuccess(
+            context,
+            ref,
+            isEditing ? 'Building updated successfully' : 'Building created successfully'
           );
-          Navigator.pop(context);
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error: $e')),
-          );
+          FormUtils.handleError(context, ref, 'Error: $e');
         }
       }
     }

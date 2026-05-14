@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'features/auth/presentation/screens/login_screen.dart';
 import 'core/auth/authorization_service.dart';
 import 'core/auth/app_permissions.dart';
+import 'core/providers/navigator_provider.dart';
 import 'features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'features/assets/presentation/screens/asset_list_screen.dart';
 import 'features/user_management/presentation/screens/user_list_screen.dart';
@@ -17,6 +18,7 @@ class InventoryIberoApp extends ConsumerWidget {
     final authService = ref.watch(authorizationServiceProvider);
 
     return MaterialApp(
+      navigatorKey: ref.watch(navigatorKeyProvider),
       title: "Inventory Ibero",
       debugShowCheckedModeBanner: false,
       theme: ThemeData(

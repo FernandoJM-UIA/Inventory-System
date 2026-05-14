@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../domain/entities/level.dart';
 import '../providers/level_providers.dart';
+import 'package:inventory_ibero/core/presentation/utils/form_utils.dart';
+import 'package:inventory_ibero/core/presentation/services/notification_service.dart';
 
 class LevelFormScreen extends ConsumerStatefulWidget {
   final Level? existingLevel;
@@ -48,20 +50,16 @@ class _LevelFormScreenState extends ConsumerState<LevelFormScreen> {
         }
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(widget.existingLevel != null
-                  ? 'Level updated successfully'
-                  : 'Level created successfully'),
-            ),
+          final isEditing = widget.existingLevel != null;
+          FormUtils.handleSuccess(
+            context,
+            ref,
+            isEditing ? 'Level updated successfully' : 'Level created successfully'
           );
-          Navigator.pop(context);
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error: $e')),
-          );
+          FormUtils.handleError(context, ref, 'Error: $e');
         }
       }
     }

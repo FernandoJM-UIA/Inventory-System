@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/location_providers.dart';
+import 'package:inventory_ibero/core/presentation/services/notification_service.dart';
 import 'location_form_screen.dart';
 import '../../../../../../core/auth/app_permissions.dart';
 import '../../../../../../core/presentation/widgets/permission_gate.dart';
@@ -119,15 +120,11 @@ class LocationListScreen extends ConsumerWidget {
                               try {
                                 await ref.read(locationListControllerProvider.notifier).deleteLocation(location.id);
                                 if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text('Location deleted successfully')),
-                                  );
+                                  ref.read(notificationServiceProvider).success('Location deleted successfully');
                                 }
                               } catch (e) {
                                 if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Error deleting location: $e')),
-                                  );
+                                  ref.read(notificationServiceProvider).error('Error: $e');
                                 }
                               }
                             }

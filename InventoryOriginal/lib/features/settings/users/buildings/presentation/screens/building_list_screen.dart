@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/building_providers.dart';
+import 'package:inventory_ibero/core/presentation/services/notification_service.dart';
 import 'building_form_screen.dart';
 import '../../../../../../core/auth/app_permissions.dart';
 import '../../../../../../core/presentation/widgets/permission_gate.dart';
@@ -119,15 +120,11 @@ class BuildingListScreen extends ConsumerWidget {
                               try {
                                 await ref.read(buildingListControllerProvider.notifier).deleteBuilding(building.id);
                                 if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text('Building deleted successfully')),
-                                  );
+                                  ref.read(notificationServiceProvider).success('Building deleted successfully');
                                 }
                               } catch (e) {
                                 if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Error deleting building: $e')),
-                                  );
+                                  ref.read(notificationServiceProvider).error('Error: $e');
                                 }
                               }
                             }

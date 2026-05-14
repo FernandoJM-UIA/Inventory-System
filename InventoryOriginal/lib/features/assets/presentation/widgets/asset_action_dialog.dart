@@ -8,6 +8,7 @@ import '../../../../features/auth/domain/entities/user.dart';
 import '../../../../features/user_management/presentation/providers/user_providers.dart';
 import '../../../../features/user_management/presentation/controllers/user_controller.dart';
 import '../../../../core/presentation/widgets/app_image_widget.dart';
+import 'package:inventory_ibero/core/presentation/services/notification_service.dart';
 
 class AssetActionDialog extends ConsumerStatefulWidget {
   final Asset asset;
@@ -45,9 +46,7 @@ class _AssetActionDialogState extends ConsumerState<AssetActionDialog> {
 
   Future<void> _submit() async {
     if (_selectedStatus == AssetStatus.assigned && _assignedUserController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a user to assign.'), backgroundColor: Colors.red),
-      );
+      ref.read(notificationServiceProvider).error('Please select a user to assign.');
       return;
     }
 
@@ -91,23 +90,16 @@ class _AssetActionDialogState extends ConsumerState<AssetActionDialog> {
         final state = ref.read(assetActionControllerProvider);
         if (state is AssetActionSuccess) {
            Navigator.pop(context);
-           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.message),
-              backgroundColor: Colors.green,
-            ),
-          );
+           ref.read(notificationServiceProvider).success(state.message);
         } else if (state is AssetActionError) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(state.message), backgroundColor: Colors.red),
-          );
+          ref.read(notificationServiceProvider).error(state.message);
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-        );
+      if (mounted) {
+        ref.read(notificationServiceProvider).error('Error: $e');
+      }
       }
     }
   }
@@ -222,9 +214,7 @@ class _AssetActionDialogState extends ConsumerState<AssetActionDialog> {
                         );
                       } else {
                         ref.read(userControllerProvider.notifier).loadUsers();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Loading users...'), duration: Duration(seconds: 1)),
-                        );
+                        ref.read(notificationServiceProvider).info('Loading users...');
                       }
                     },
                     child: IgnorePointer(

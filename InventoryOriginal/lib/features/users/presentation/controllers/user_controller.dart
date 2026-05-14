@@ -27,7 +27,9 @@ class UserError extends UserState {
 class UserController extends StateNotifier<UserState> {
   final UserRepository _repository;
 
-  UserController(this._repository) : super(const UserInitial());
+  UserController(this._repository) : super(const UserInitial()) {
+    fetchUsers();
+  }
 
   Future<void> fetchUsers({String? search}) async {
     state = const UserLoading();

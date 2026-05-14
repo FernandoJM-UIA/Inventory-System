@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/unit_providers.dart';
+import 'package:inventory_ibero/core/presentation/services/notification_service.dart';
 import 'unit_form_screen.dart';
 import '../../../../../../core/auth/app_permissions.dart';
 import '../../../../../../core/presentation/widgets/permission_gate.dart';
@@ -120,15 +121,11 @@ class UnitListScreen extends ConsumerWidget {
                               try {
                                 await ref.read(unitListControllerProvider.notifier).deleteUnit(unit.id);
                                 if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text('Unit deleted successfully')),
-                                  );
+                                  ref.read(notificationServiceProvider).success('Unit of measure deleted successfully');
                                 }
                               } catch (e) {
                                 if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Error deleting unit: $e')),
-                                  );
+                                  ref.read(notificationServiceProvider).error('Error: $e');
                                 }
                               }
                             }

@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../../core/presentation/widgets/processing_overlay.dart';
+import 'package:inventory_ibero/core/presentation/services/notification_service.dart';
 import '../providers/import_controller.dart';
 import 'preview_screen.dart';
 
@@ -29,18 +30,15 @@ class ImportScreen extends ConsumerWidget {
              final state = ref.read(importControllerProvider);
              if (state.hasValue && !state.hasError) {
                 Navigator.push(context, MaterialPageRoute(builder: (_) => const PreviewScreen()));
-             } else if (state.hasError) {
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                  content: Text("Import Failed: ${state.error ?? 'Unknown'}"), 
-                  backgroundColor: Colors.red
-                ));
-             }
+              } else if (state.hasError) {
+                ref.read(notificationServiceProvider).error("Import Failed: ${state.error ?? 'Unknown'}");
+              }
           }
         }
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Error picking file: $e")));
+        ref.read(notificationServiceProvider).error("Error picking file: $e");
       }
     }
   }

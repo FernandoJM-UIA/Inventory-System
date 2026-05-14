@@ -12,6 +12,9 @@ import '../../../../../../features/auth/presentation/providers/auth_providers.da
 import '../../../../../../features/assets/presentation/providers/asset_providers.dart';
 import '../../../../../../features/user_management/presentation/providers/user_providers.dart';
 import '../../../../../../features/dashboard/presentation/controllers/dashboard_controller_provider.dart';
+import '../../../../../../features/settings/assets/categories/presentation/providers/asset_category_providers.dart';
+import '../../../../../../features/settings/assets/locations/presentation/providers/location_providers.dart';
+import '../../../../../../features/settings/assets/units/presentation/providers/unit_providers.dart';
 
 final importControllerProvider = StateNotifierProvider<ImportController, AsyncValue<ImportSessionState>>((ref) {
   final repo = ref.read(importRepositoryProvider);
@@ -150,12 +153,15 @@ class ImportController extends StateNotifier<AsyncValue<ImportSessionState>> {
     final result = await _repository.commitImport(currentState, userId);
     
     if (result.isSuccess) {
-      // 1. Invalidate affected providers
+      // 1. Invalidate affected providers to force fresh data fetch
       _ref.invalidate(assetControllerProvider);
       _ref.invalidate(userControllerProvider);
       _ref.invalidate(dashboardControllerProvider);
+      _ref.invalidate(assetCategoryListControllerProvider);
+      _ref.invalidate(locationListControllerProvider);
+      _ref.invalidate(unitListControllerProvider);
       
-      // 2. Clear state
+      // 2. Clear import state
       state = const AsyncData(ImportSessionState());
       
       return null; // Success

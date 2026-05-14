@@ -9,6 +9,8 @@ import 'package:inventory_ibero/features/settings/users/buildings/presentation/p
 import 'package:inventory_ibero/features/settings/users/levels/presentation/providers/level_providers.dart';
 import '../../../../core/presentation/widgets/app_image_widget.dart';
 import '../providers/user_providers.dart';
+import 'package:inventory_ibero/core/presentation/utils/form_utils.dart';
+import 'package:inventory_ibero/core/presentation/services/notification_service.dart';
 
 class UserFormScreen extends ConsumerStatefulWidget {
   final User? user;
@@ -19,7 +21,7 @@ class UserFormScreen extends ConsumerStatefulWidget {
   ConsumerState<UserFormScreen> createState() => _UserFormScreenState();
 }
 
-class _UserFormScreenState extends ConsumerState<UserFormScreen> with SingleTickerProviderStateMixin {
+class _UserFormScreenState extends ConsumerState<UserFormScreen> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _firstNameController;
   late TextEditingController _lastNameController;
@@ -35,11 +37,6 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> with SingleTick
   String? _selectedImagePath;
 
   final ImagePicker _picker = ImagePicker();
-
-  // Animation for Toast
-  late AnimationController _toastController;
-  late Animation<double> _toastAnimation;
-  OverlayEntry? _toastEntry;
   
   bool get isEditing => widget.user != null;
 
@@ -59,16 +56,6 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> with SingleTick
       _selectedBuilding = user.buildingId;
       _selectedLevel = user.levelId;
     }
-
-    _toastController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 300),
-    );
-    _toastAnimation = CurvedAnimation(
-      parent: _toastController,
-      curve: Curves.easeOutBack,
-      reverseCurve: Curves.easeIn,
-    );
   }
 
   @override
@@ -78,77 +65,9 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> with SingleTick
     _emailController.dispose();
     _employeeNumberController.dispose();
     _passwordController.dispose();
-    _toastController.dispose();
-    _removeToast();
     super.dispose();
   }
 
-  void _showToast(String message, {bool isSuccess = true}) {
-    _removeToast();
-    
-    _toastEntry = OverlayEntry(
-      builder: (context) => Positioned(
-        bottom: 40,
-        left: 20,
-        right: 20,
-        child: Material(
-          color: Colors.transparent,
-          child: ScaleTransition(
-            scale: _toastAnimation,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(30),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    isSuccess ? Icons.check_circle : Icons.error,
-                    color: isSuccess ? Colors.green : const Color(0xFFE53935),
-                  ),
-                  const SizedBox(width: 12),
-                  Flexible(
-                    child: Text(
-                      message,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                        color: Colors.black87,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-
-    Overlay.of(context).insert(_toastEntry!);
-    _toastController.forward();
-
-    Future.delayed(const Duration(seconds: 3), () {
-      if (mounted) {
-        _toastController.reverse().then((_) => _removeToast());
-      }
-    });
-  }
-
-  void _removeToast() {
-    _toastEntry?.remove();
-    _toastEntry = null;
-  }
 
   Future<void> _pickImage() async {
     showModalBottomSheet(
@@ -193,13 +112,13 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> with SingleTick
         });
       }
     } catch (e) {
-      _showToast('Failed to pick image: $e', isSuccess: false);
+      ref.read(notificationServiceProvider).error('Failed to pick image: $e');
     }
   }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) {
-      _showToast("Please check the fields", isSuccess: false);
+      ref.read(notificationServiceProvider).error("Please check the fields");
       return;
     }
   
@@ -236,13 +155,15 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> with SingleTick
       }
       
       if (mounted) {
-        _showToast(isEditing ? 'User updated successfully' : 'User created successfully');
-        await Future.delayed(const Duration(seconds: 1));
-        if (mounted) Navigator.pop(context);
+        FormUtils.handleSuccess(
+          context,
+          ref,
+          isEditing ? 'User updated successfully' : 'User created successfully'
+        );
       }
     } catch (e) {
       if (mounted) {
-        _showToast('Error: $e', isSuccess: false);
+        FormUtils.handleError(context, ref, 'Error: $e');
       }
     }
   }

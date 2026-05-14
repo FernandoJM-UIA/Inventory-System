@@ -14,6 +14,7 @@ import '../../../../core/services/scanner_service.dart';
 import '../../../../core/auth/app_permissions.dart';
 import '../../../../core/presentation/widgets/permission_gate.dart';
 import '../../../../core/presentation/widgets/app_image_widget.dart';
+import 'package:inventory_ibero/core/presentation/services/notification_service.dart';
 
 // Action type enum
 enum AssetBulkAction { assign, available, maintenance, lost }
@@ -229,7 +230,7 @@ class _AssetActionScreenState extends ConsumerState<AssetActionScreen> {
         }
       }
     } catch (e) {
-      if (mounted) _showToast('Error: $e', isError: true);
+      if (mounted) ref.read(notificationServiceProvider).error('Error: $e');
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -237,7 +238,7 @@ class _AssetActionScreenState extends ConsumerState<AssetActionScreen> {
 
   void _handleResult(BulkStatusResult result) {
     if (result.failed == 0) {
-      _showToast('${result.processed} assets updated successfully', isSuccess: true);
+      ref.read(notificationServiceProvider).success('${result.processed} assets updated successfully');
       return;
     }
     // Partial failure — show dialog
@@ -290,20 +291,13 @@ class _AssetActionScreenState extends ConsumerState<AssetActionScreen> {
   }
 
   void _showToast(String message, {bool isSuccess = false, bool isError = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Row(children: [
-        Icon(
-          isSuccess ? Icons.check_circle : (isError ? Icons.error : Icons.info),
-          color: Colors.white,
-        ),
-        const SizedBox(width: 12),
-        Expanded(child: Text(message)),
-      ]),
-      backgroundColor: isSuccess ? Colors.green : (isError ? const Color(0xFFE53935) : Colors.black87),
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      margin: const EdgeInsets.all(16),
-    ));
+    if (isSuccess) {
+      ref.read(notificationServiceProvider).success(message);
+    } else if (isError) {
+      ref.read(notificationServiceProvider).error(message);
+    } else {
+      ref.read(notificationServiceProvider).info(message);
+    }
   }
 
   @override
